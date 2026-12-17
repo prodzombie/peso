@@ -5,7 +5,7 @@ pkgs.buildGoModule {
   version = "0.1.0";
   src = pkgs.lib.cleanSource ../.;
 
-  vendorHash = "sha256-ULXOSrXsPkFTHRD3y3xozJs873Ppeqk29rst/92anic=";
+  vendorHash = "sha256-tKeMpH92x+8xDyeRFqzjbF4oHr16q5D0X+9Onvdw7zA=";
 
   subPackages = [ "cmd" ];
 
