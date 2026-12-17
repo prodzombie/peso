@@ -1230,7 +1230,21 @@ html:has(.marker-editor[open]) {
   margin-bottom: var(--space-3);
 }
 
-.marker-editor .btn:disabled {
+.marker-editor__actions {
+  display: flex;
+  gap: var(--space-4);
+}
+
+#deleteMarker {
+  padding: 0 var(--space-3);
+  border: none;
+  background: transparent;
+  color: var(--color-error);
+  font: inherit;
+  cursor: pointer;
+}
+
+.marker-editor button:disabled {
   opacity: 0.6;
 }
 

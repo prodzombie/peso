@@ -62,6 +62,7 @@ const markerName = document.getElementById('markerName');
 const markerDate = document.getElementById('markerDate');
 const markerError = document.getElementById('markerError');
 const saveMarker = markerForm.querySelector('[type=submit]');
+const deleteMarker = document.getElementById('deleteMarker');
 let editingMarker = null;
 
 function fitMarkerEditor() {
@@ -79,6 +80,7 @@ function openMarker(marker = null) {
     document.getElementById('markerTitle').textContent = marker ? 'Modifica marker' : 'Nuovo marker';
     markerName.value = marker?.name ?? '';
     markerName.autofocus = !marker;
+    deleteMarker.hidden = !marker;
     markerDate.value = marker?.date ?? localDate();
     markerError.textContent = '';
     markerEditor.showModal();
@@ -100,7 +102,7 @@ markerEditor.addEventListener('click', event => {
     if (event.target === markerEditor && !saveMarker.disabled) markerEditor.close();
 });
 
-markerForm.addEventListener('submit', async event => {
+markerForm.addEventListener('submit', event => {
     event.preventDefault();
     if (saveMarker.disabled) return;
     const name = markerName.value.trim();
@@ -110,27 +112,41 @@ markerForm.addEventListener('submit', async event => {
         return;
     }
 
+    changeMarker(editingMarker ? 'PUT' : 'POST', { name, date: markerDate.value });
+});
+
+deleteMarker.addEventListener('click', () => {
+    if (editingMarker && confirm(`Eliminare il marker «${editingMarker.name}»?`)) {
+        changeMarker('DELETE');
+    }
+});
+
+async function changeMarker(method, values) {
     markerError.textContent = '';
     for (const field of markerForm.elements) field.disabled = true;
     try {
         const url = editingMarker ? `/api/markers/${editingMarker.id}` : '/api/markers';
         const response = await fetch(url, {
-            method: editingMarker ? 'PUT' : 'POST',
+            method,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, date: markerDate.value })
+            body: JSON.stringify(values)
         });
         if (!response.ok) throw new Error();
-        const saved = await response.json();
+        const saved = method === 'DELETE' ? null : await response.json();
         markerEditor.close();
-        showToast('Marker salvato', 'success');
-        await selectPeriod(saved.date < markerPeriodStart(currentPeriod) ? 'all' : currentPeriod);
-        markerList.querySelector(`[data-id="${saved.id}"]`)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        showToast(saved ? 'Marker salvato' : 'Marker eliminato', 'success');
+        if (saved) {
+            await selectPeriod(saved.date < markerPeriodStart(currentPeriod) ? 'all' : currentPeriod);
+            markerList.querySelector(`[data-id="${saved.id}"]`)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        } else {
+            await renderChart();
+        }
     } catch {
-        markerError.textContent = 'Non ho potuto salvare il marker. Riprova.';
+        markerError.textContent = 'Operazione non riuscita. Riprova.';
     } finally {
         for (const field of markerForm.elements) field.disabled = false;
     }
-});
+}
 
 const markerLines = {
     id: 'markerLines',
