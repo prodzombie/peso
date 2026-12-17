@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27.4-alpine AS builder
 
 WORKDIR /app
 
@@ -11,19 +11,18 @@ RUN go mod download
 COPY . .
 
 # Build the application (pure Go, no CGO needed)
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/peso cmd/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -o bin/peso ./cmd
 
 # Final stage
 FROM alpine:latest
 
 # Install runtime dependencies
-RUN apk --no-cache add ca-certificates wget
+RUN apk --no-cache add ca-certificates tzdata wget
 
 WORKDIR /app
 
-# Copy binary and migrations from builder (templates/static embedded in binary)
+# The executable includes migrations, templates and static assets.
 COPY --from=builder /app/bin/peso .
-COPY --from=builder /app/migrations ./migrations
 
 # Create volume for database
 RUN mkdir -p /app/data
@@ -34,10 +33,11 @@ EXPOSE 8082
 # Set environment variables
 ENV PORT=8082
 ENV DB_PATH=/app/data/peso.db
+ENV TZ=Europe/Rome
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+  CMD wget --quiet --tries=1 --spider "http://127.0.0.1:${PORT}/health" || exit 1
 
 # Run the application
-CMD ["./peso"]
+CMD ["/app/peso"]
