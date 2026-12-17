@@ -242,17 +242,6 @@ func (h *Handlers) WeightLatestHandler(w http.ResponseWriter, r *http.Request) {
 // UserDashboardHandler serves individual user dashboard
 func (h *Handlers) UserDashboardHandler(w http.ResponseWriter, r *http.Request) {
 	currentUser := middleware.UserFromContext(r.Context())
-	if currentUser == nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
-
-	userIDStr := r.PathValue("userID")
-	if userIDStr != currentUser.ID().String() {
-		http.Redirect(w, r, "/users/"+currentUser.ID().String(), http.StatusSeeOther)
-		return
-	}
-
 	userID := currentUser.ID()
 
 	// Get active goal if exists

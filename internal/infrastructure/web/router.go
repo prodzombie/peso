@@ -61,20 +61,23 @@ func NewRouter(
 	mux.HandleFunc("GET /logout", authHandlers.LogoutHandler)
 
 	mux.HandleFunc("GET /", handlers.HomeHandler)
-	mux.HandleFunc("GET /users/{userID}", handlers.UserDashboardHandler)
-	mux.HandleFunc("GET /users/{userID}/recent-weights", handlers.RecentWeightsHandler)
-	mux.HandleFunc("GET /users/{userID}/weight-form", handlers.WeightFormHandler)
-	mux.HandleFunc("GET /users/{userID}/goal-form", handlers.GoalFormHandler)
-	mux.HandleFunc("GET /users/{userID}/goal-summary", handlers.GoalSummaryHandler)
-	mux.HandleFunc("GET /users/{userID}/goal-badge", handlers.GoalBadgeHandler)
-	mux.HandleFunc("GET /users/{userID}/stat-hero", handlers.StatHeroHandler)
-	mux.HandleFunc("GET /users/{userID}/stat-pills", handlers.StatPillsHandler)
+	owner := func(pattern string, handle http.HandlerFunc) {
+		mux.HandleFunc(pattern, middleware.RequireOwner(handle))
+	}
+	owner("GET /users/{userID}", handlers.UserDashboardHandler)
+	owner("GET /users/{userID}/recent-weights", handlers.RecentWeightsHandler)
+	owner("GET /users/{userID}/weight-form", handlers.WeightFormHandler)
+	owner("GET /users/{userID}/goal-form", handlers.GoalFormHandler)
+	owner("GET /users/{userID}/goal-summary", handlers.GoalSummaryHandler)
+	owner("GET /users/{userID}/goal-badge", handlers.GoalBadgeHandler)
+	owner("GET /users/{userID}/stat-hero", handlers.StatHeroHandler)
+	owner("GET /users/{userID}/stat-pills", handlers.StatPillsHandler)
 
-	mux.HandleFunc("POST /api/weights", handlers.AddWeightHandler)
-	mux.HandleFunc("DELETE /api/weights/{userID}/{weightID}", handlers.DeleteWeightHandler)
-	mux.HandleFunc("GET /api/weights/{userID}", handlers.WeightHistoryHandler)
-	mux.HandleFunc("GET /api/weights/latest/{userID}", handlers.WeightLatestHandler)
-	mux.HandleFunc("POST /api/goals", handlers.AddGoalHandler)
+	owner("POST /api/weights", handlers.AddWeightHandler)
+	owner("DELETE /api/weights/{userID}/{weightID}", handlers.DeleteWeightHandler)
+	owner("GET /api/weights/{userID}", handlers.WeightHistoryHandler)
+	owner("GET /api/weights/latest/{userID}", handlers.WeightLatestHandler)
+	owner("POST /api/goals", handlers.AddGoalHandler)
 
 	markers := markerHandlers{tracker: markerTracker, logger: logger}
 	mux.HandleFunc("GET /api/markers", markers.authenticated(markers.list))

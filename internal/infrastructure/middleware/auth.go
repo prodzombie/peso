@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"peso/internal/application"
 	"peso/internal/domain/user"
@@ -39,10 +40,23 @@ func SessionMiddleware(authService *application.AuthService) func(http.Handler) 
 	}
 }
 
-func RequireAuth(next http.Handler) http.Handler {
+func RequireOwner(next http.HandlerFunc) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if UserFromContext(r.Context()) == nil {
+		u := UserFromContext(r.Context())
+		if u == nil {
+			if strings.Contains(r.Pattern, " /api/") {
+				http.Error(w, "Authentication required", http.StatusUnauthorized)
+				return
+			}
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		id := r.PathValue("userID")
+		if id == "" {
+			id = r.FormValue("user_id")
+		}
+		if id != u.ID().String() {
+			http.Error(w, "Access denied", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)

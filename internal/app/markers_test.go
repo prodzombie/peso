@@ -16,27 +16,27 @@ import (
 	"peso/internal/interfaces"
 )
 
-type markerAPI struct {
+type testAPI struct {
 	http.Handler
 	repo     interfaces.MarkerRepository
 	sessions interfaces.SessionRepository
 }
 
-func newMarkerAPI(t *testing.T) markerAPI {
+func newTestAPI(t *testing.T) testAPI {
 	t.Helper()
 	app, err := New(&config.Config{DBPath: t.TempDir() + "/peso.db"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { app.Close() })
-	return markerAPI{
+	return testAPI{
 		Handler:  app.server.Handler,
 		repo:     persistence.NewMarkerRepository(app.db),
 		sessions: persistence.NewSessionRepository(app.db, false),
 	}
 }
 
-func (api markerAPI) request(t *testing.T, owner user.UserID, method, path, body string, status int) string {
+func (api testAPI) request(t *testing.T, owner user.UserID, method, path, body string, status int) string {
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -59,7 +59,7 @@ func (api markerAPI) request(t *testing.T, owner user.UserID, method, path, body
 }
 
 func TestCreateMarker(t *testing.T) {
-	api := newMarkerAPI(t)
+	api := newTestAPI(t)
 	const data = `{"name":"  Dieta  ","date":"2096-02-29","user_id":"emilio","id":"other"}`
 	api.request(t, "", "POST", "/api/markers", data, 401)
 	for _, bad := range []string{"{", `{"name":" ","date":"2026-03-12"}`, `{"name":"Dieta","date":"2026-02-29"}`} {
@@ -78,7 +78,7 @@ func TestCreateMarker(t *testing.T) {
 }
 
 func TestUpdateMarker(t *testing.T) {
-	api := newMarkerAPI(t)
+	api := newTestAPI(t)
 	original := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
 	if err := api.repo.Create("giada", original); err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func TestUpdateMarker(t *testing.T) {
 }
 
 func TestDeleteMarker(t *testing.T) {
-	api := newMarkerAPI(t)
+	api := newTestAPI(t)
 	first := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
 	second := marker.Marker{ID: "m2", Name: "Camminata", Date: first.Date}
 	for _, m := range []marker.Marker{first, second} {
@@ -125,7 +125,7 @@ func TestDeleteMarker(t *testing.T) {
 }
 
 func TestListMarkers(t *testing.T) {
-	api := newMarkerAPI(t)
+	api := newTestAPI(t)
 	want := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
 	if err := api.repo.Create("giada", want); err != nil {
 		t.Fatal(err)
