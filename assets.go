@@ -4,7 +4,7 @@ import (
 	"embed"
 )
 
-// FS contains embedded templates and static assets.
+// FS contains the files shipped with the application.
 //
-//go:embed templates/*.html web/static/*.css static/*
+//go:embed templates/*.html web/static/*.css static/* migrations/*.sql
 var FS embed.FS

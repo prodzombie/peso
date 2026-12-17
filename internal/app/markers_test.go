@@ -24,7 +24,6 @@ type markerAPI struct {
 
 func newMarkerAPI(t *testing.T) markerAPI {
 	t.Helper()
-	t.Chdir("../..") // App loads the production migrations relative to the project root.
 	app, err := New(&config.Config{DBPath: t.TempDir() + "/peso.db"})
 	if err != nil {
 		t.Fatal(err)

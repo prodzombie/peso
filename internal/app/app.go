@@ -2,10 +2,11 @@ package app
 
 import (
 	"context"
+	"io/fs"
 	"log/slog"
 	"net/http"
-	"os"
 
+	assets "peso"
 	"peso/internal/application"
 	"peso/internal/config"
 	"peso/internal/infrastructure/logging"
@@ -28,7 +29,7 @@ func New(cfg *config.Config) (*App, error) {
 		return nil, err
 	}
 
-	migrationsDir := os.DirFS("./migrations")
+	migrationsDir, _ := fs.Sub(assets.FS, "migrations")
 	if err := db.Migrate(migrationsDir); err != nil {
 		db.Close()
 		return nil, err
