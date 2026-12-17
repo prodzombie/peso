@@ -32,6 +32,7 @@ type SessionRepository interface {
 
 type ProfileRepository interface {
 	ResolveIdentity(user.Identity) (user.UserID, error)
+	OnboardingRequired(user.UserID) (bool, error)
 	UpdateName(user.UserID, string) error
 	CompleteOnboarding(user.UserID, string, weight.WeightValue, *goal.Goal) error
 }

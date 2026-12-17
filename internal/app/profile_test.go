@@ -52,3 +52,32 @@ func TestEditOwnProfileName(t *testing.T) {
 		t.Fatal("profile did not preserve the saved name and original account")
 	}
 }
+
+func TestFirstWeighIn(t *testing.T) {
+	api := newTestAPI(t)
+	const page = "/users/first/onboarding"
+	if _, err := api.db.Exec("INSERT INTO users(id,name) VALUES('first','Test')"); err != nil {
+		t.Fatal(err)
+	}
+	api.request(t, "first", "GET", "/users/first", "", 303)
+	api.request(t, "first", "GET", "/api/markers", "", 409)
+	api.request(t, "first", "GET", "/api/weights/first", "", 409)
+	if html := api.request(t, "first", "GET", page, "", 200); !strings.Contains(html, "Prima pesata") {
+		t.Fatal("missing first weigh-in")
+	}
+	form := url.Values{"name": {"  Lea  "}, "initial_weight": {"70,5"}, "target_weight": {"68"}}
+	api.submit(t, "first", page, form, 400)
+	form.Set("target_date", "2099-12-01")
+	api.submit(t, "emilio", page, form, 403)
+	if got := api.submit(t, "first", page, form, 303).Header().Get("Location"); got != "/users/first" {
+		t.Fatalf("redirect to %q", got)
+	}
+	api.request(t, "first", "GET", page, "", 303)
+	api.request(t, "first", "GET", "/users/first", "", 200)
+	if got := api.request(t, "first", "GET", "/api/weights/first", "", 200); !strings.Contains(got, `"value":70.5`) {
+		t.Fatalf("wrong first weight: %s", got)
+	}
+	if got := api.request(t, "first", "GET", "/users/first/goal-summary", "", 200); !strings.Contains(got, "68") {
+		t.Fatal("missing goal")
+	}
+}

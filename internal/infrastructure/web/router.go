@@ -77,9 +77,11 @@ func NewRouter(
 	mux.HandleFunc("GET /logout", authHandlers.LogoutHandler)
 
 	owner := func(pattern string, handle http.HandlerFunc) {
-		mux.HandleFunc(pattern, middleware.RequireOwner(handle))
+		mux.HandleFunc(pattern, middleware.RequireOwner(profiles, handle))
 	}
 	owner("GET /users/{userID}", handlers.UserDashboardHandler)
+	owner("GET /users/{userID}/onboarding", handlers.Onboarding)
+	owner("POST /users/{userID}/onboarding", handlers.Onboarding)
 	owner("GET /users/{userID}/profile", handlers.Profile)
 	owner("POST /users/{userID}/profile", handlers.Profile)
 	owner("GET /users/{userID}/recent-weights", handlers.RecentWeightsHandler)
@@ -97,10 +99,10 @@ func NewRouter(
 	owner("POST /api/goals", handlers.AddGoalHandler)
 
 	markers := markerHandlers{tracker: markerTracker, logger: logger}
-	mux.HandleFunc("GET /api/markers", markers.authenticated(markers.list))
-	mux.HandleFunc("POST /api/markers", markers.authenticated(markers.save))
-	mux.HandleFunc("PUT /api/markers/{id}", markers.authenticated(markers.save))
-	mux.HandleFunc("DELETE /api/markers/{id}", markers.authenticated(markers.delete))
+	owner("GET /api/markers", markers.list)
+	owner("POST /api/markers", markers.save)
+	owner("PUT /api/markers/{id}", markers.save)
+	owner("DELETE /api/markers/{id}", markers.delete)
 
 	var handler http.Handler = mux
 	handler = middleware.SessionMiddleware(authService, provider != nil)(handler)

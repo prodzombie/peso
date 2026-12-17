@@ -71,10 +71,9 @@ func (gt *GoalTracker) SetGoal(userID user.UserID, targetWeight weight.WeightVal
 		return nil, fmt.Errorf("%w: %s", ErrNoCurrentWeight, err.Error())
 	}
 
-	// Validate target weight is different from current
-	weightDiff := abs(targetWeight.Float64() - currentWeightRecord.Value().Float64())
-	if weightDiff < minWeightDifference {
-		return nil, ErrSameWeight
+	newGoal, err := PlanGoal(userID, currentWeightRecord.Value(), targetWeight, unit, targetDate, description)
+	if err != nil {
+		return nil, err
 	}
 
 	// Deactivate existing active goal if present
@@ -84,6 +83,22 @@ func (gt *GoalTracker) SetGoal(userID user.UserID, targetWeight weight.WeightVal
 		if err := gt.goalRepo.Save(existingGoal); err != nil {
 			return nil, fmt.Errorf("failed to deactivate existing goal: %w", err)
 		}
+	}
+
+	// Save goal
+	if err := gt.goalRepo.Save(newGoal); err != nil {
+		return nil, fmt.Errorf("failed to save goal: %w", err)
+	}
+
+	return newGoal, nil
+}
+
+// PlanGoal validates the requested change against the initial or most recent weight.
+func PlanGoal(userID user.UserID, current, targetWeight weight.WeightValue, unit weight.WeightUnit, targetDate goal.TargetDate, description string) (*goal.Goal, error) {
+	// Validate target weight is different from current
+	weightDiff := abs(targetWeight.Float64() - current.Float64())
+	if weightDiff < minWeightDifference {
+		return nil, ErrSameWeight
 	}
 
 	// Validate goal is realistic (max 2kg per week)
@@ -98,18 +113,7 @@ func (gt *GoalTracker) SetGoal(userID user.UserID, targetWeight weight.WeightVal
 	// Generate unique goal ID
 	goalID := fmt.Sprintf("goal_%s_%d", userID.String(), time.Now().UnixNano())
 
-	// Create goal
-	newGoal, err := goal.NewGoal(goalID, userID, targetWeight, unit, targetDate, description)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create goal: %w", err)
-	}
-
-	// Save goal
-	if err := gt.goalRepo.Save(newGoal); err != nil {
-		return nil, fmt.Errorf("failed to save goal: %w", err)
-	}
-
-	return newGoal, nil
+	return goal.NewGoal(goalID, userID, targetWeight, unit, targetDate, description)
 }
 
 // GetActiveGoal gets the active goal for a user

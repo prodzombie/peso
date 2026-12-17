@@ -64,6 +64,9 @@ func TestHomelabLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Close()
+	if _, err := a.db.Exec("UPDATE users SET onboarded=TRUE WHERE id='giada'"); err != nil {
+		t.Fatal(err)
+	}
 	get := func(path string, cookie *http.Cookie, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest("GET", path, nil)

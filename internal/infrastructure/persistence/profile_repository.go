@@ -20,6 +20,12 @@ func NewProfileRepository(db *DB) interfaces.ProfileRepository {
 	return &profileRepository{db}
 }
 
+func (r *profileRepository) OnboardingRequired(id user.UserID) (bool, error) {
+	var required bool
+	err := r.db.QueryRow("SELECT NOT onboarded FROM users WHERE id=? AND active", id).Scan(&required)
+	return required, err
+}
+
 func (r *profileRepository) UpdateName(id user.UserID, name string) error {
 	_, err := r.db.Exec("UPDATE users SET name=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", name, id)
 	return err

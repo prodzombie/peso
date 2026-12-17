@@ -18,6 +18,7 @@ import (
 
 type testAPI struct {
 	http.Handler
+	db       *persistence.DB
 	repo     interfaces.MarkerRepository
 	sessions interfaces.SessionRepository
 }
@@ -29,7 +30,11 @@ func newTestAPI(t *testing.T) testAPI {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { app.Close() })
+	if _, err := app.db.Exec("UPDATE users SET onboarded=TRUE"); err != nil {
+		t.Fatal(err)
+	}
 	return testAPI{
+		db:       app.db,
 		Handler:  app.server.Handler,
 		repo:     persistence.NewMarkerRepository(app.db),
 		sessions: persistence.NewSessionRepository(app.db, false),

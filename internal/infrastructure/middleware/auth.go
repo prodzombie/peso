@@ -3,10 +3,12 @@ package middleware
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"peso/internal/application"
 	"peso/internal/domain/user"
+	"peso/internal/interfaces"
 )
 
 type ctxKey string
@@ -40,27 +42,48 @@ func SessionMiddleware(authService *application.AuthService, homelab bool) func(
 	}
 }
 
-func RequireOwner(next http.HandlerFunc) http.HandlerFunc {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func RequireOwner(profiles interfaces.ProfileRepository, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		u := UserFromContext(r.Context())
+		api := strings.Contains(r.Pattern, " /api/")
 		if u == nil {
-			if strings.Contains(r.Pattern, " /api/") {
+			if api {
 				http.Error(w, "Authentication required", http.StatusUnauthorized)
 				return
 			}
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		id := r.PathValue("userID")
-		if id == "" {
-			id = r.FormValue("user_id")
+		id := u.ID().String()
+		if !strings.Contains(r.Pattern, " /api/markers") {
+			owner := r.PathValue("userID")
+			if owner == "" {
+				owner = r.FormValue("user_id")
+			}
+			if owner != id {
+				http.Error(w, "Access denied", http.StatusForbidden)
+				return
+			}
 		}
-		if id != u.ID().String() {
-			http.Error(w, "Access denied", http.StatusForbidden)
+		required, err := profiles.OnboardingRequired(u.ID())
+		if err != nil {
+			http.Error(w, "Impossibile caricare il profilo", http.StatusInternalServerError)
 			return
 		}
-		next.ServeHTTP(w, r)
-	})
+		if required != strings.HasSuffix(r.Pattern, "/onboarding") {
+			if api {
+				http.Error(w, "Completa prima il profilo", http.StatusConflict)
+				return
+			}
+			path := "/users/" + url.PathEscape(id)
+			if required {
+				path += "/onboarding"
+			}
+			http.Redirect(w, r, path, http.StatusSeeOther)
+			return
+		}
+		next(w, r)
+	}
 }
 
 func UserFromContext(ctx context.Context) *user.User {
