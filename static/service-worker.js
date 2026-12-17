@@ -1,7 +1,8 @@
-const CACHE_NAME = 'peso-v1';
+const CACHE_NAME = 'peso-v2';
 const STATIC_ASSETS = [
   '/',
   '/static/min.css',
+  '/static/markers.js',
   '/static/favicon.svg',
   '/static/icon-192.svg',
   '/static/icon-512.svg'
