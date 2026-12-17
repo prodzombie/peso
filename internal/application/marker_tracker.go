@@ -31,3 +31,7 @@ func (t *MarkerTracker) Save(owner user.UserID, id, name, date string) (marker.M
 	m.ID = uuid.NewString()
 	return m, t.repo.Create(owner, m)
 }
+
+func (t *MarkerTracker) Delete(owner user.UserID, id string) error {
+	return t.repo.Delete(owner, id)
+}

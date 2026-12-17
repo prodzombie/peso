@@ -106,6 +106,25 @@ func TestUpdateMarker(t *testing.T) {
 	}
 }
 
+func TestDeleteMarker(t *testing.T) {
+	api := newMarkerAPI(t)
+	first := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
+	second := marker.Marker{ID: "m2", Name: "Camminata", Date: first.Date}
+	for _, m := range []marker.Marker{first, second} {
+		if err := api.repo.Create("giada", m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	api.request(t, "", "DELETE", "/api/markers/m1", "", 401)
+	api.request(t, "emilio", "DELETE", "/api/markers/m1", "", 404)
+	api.request(t, "giada", "DELETE", "/api/markers/m1", "", 204)
+	api.request(t, "giada", "DELETE", "/api/markers/m1", "", 404)
+	got, err := api.repo.FindByUserID("giada")
+	if err != nil || len(got) != 1 || got[0] != second {
+		t.Fatalf("remaining markers: %v, %v", got, err)
+	}
+}
+
 func TestListMarkers(t *testing.T) {
 	api := newMarkerAPI(t)
 	want := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}

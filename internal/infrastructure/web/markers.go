@@ -45,16 +45,8 @@ func (h markerHandlers) save(w http.ResponseWriter, r *http.Request, owner user.
 		return
 	}
 	m, err := h.tracker.Save(owner, r.PathValue("id"), input.Name, input.Date)
-	if errors.Is(err, marker.ErrEmptyName) || errors.Is(err, marker.ErrInvalidDate) {
-		writeError(h.logger, w, r, http.StatusBadRequest, "Invalid marker", err)
-		return
-	}
-	if errors.Is(err, marker.ErrNotFound) {
-		writeError(h.logger, w, r, http.StatusNotFound, "Marker not found", err)
-		return
-	}
 	if err != nil {
-		writeError(h.logger, w, r, http.StatusInternalServerError, "Failed to save marker", err)
+		h.writeError(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -62,4 +54,23 @@ func (h markerHandlers) save(w http.ResponseWriter, r *http.Request, owner user.
 		w.WriteHeader(http.StatusCreated)
 	}
 	json.NewEncoder(w).Encode(m)
+}
+
+func (h markerHandlers) delete(w http.ResponseWriter, r *http.Request, owner user.UserID) {
+	if err := h.tracker.Delete(owner, r.PathValue("id")); err != nil {
+		h.writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h markerHandlers) writeError(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, marker.ErrEmptyName), errors.Is(err, marker.ErrInvalidDate):
+		writeError(h.logger, w, r, http.StatusBadRequest, "Invalid marker", err)
+	case errors.Is(err, marker.ErrNotFound):
+		writeError(h.logger, w, r, http.StatusNotFound, "Marker not found", err)
+	default:
+		writeError(h.logger, w, r, http.StatusInternalServerError, "Failed to change marker", err)
+	}
 }

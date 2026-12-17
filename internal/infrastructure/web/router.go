@@ -80,6 +80,7 @@ func NewRouter(
 	mux.HandleFunc("GET /api/markers", markers.authenticated(markers.list))
 	mux.HandleFunc("POST /api/markers", markers.authenticated(markers.save))
 	mux.HandleFunc("PUT /api/markers/{id}", markers.authenticated(markers.save))
+	mux.HandleFunc("DELETE /api/markers/{id}", markers.authenticated(markers.delete))
 
 	var handler http.Handler = mux
 	handler = middleware.SessionMiddleware(authService)(handler)

@@ -27,6 +27,10 @@ func (r *markerRepository) Update(userID user.UserID, m marker.Marker) error {
 		m.Name, m.Date, userID, m.ID))
 }
 
+func (r *markerRepository) Delete(userID user.UserID, id string) error {
+	return markerChanged(r.db.Exec("DELETE FROM markers WHERE user_id = ? AND id = ?", userID, id))
+}
+
 func markerChanged(result sql.Result, err error) error {
 	if err != nil {
 		return err
