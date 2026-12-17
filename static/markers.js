@@ -33,9 +33,12 @@ function renderMarkers(markers, period) {
         const planned = marker.date > today;
         if (!planned || period === 'all') dates.add(marker.date);
 
-        const label = document.createElement('span');
+        const label = document.createElement('button');
+        label.type = 'button';
         label.className = 'marker-chip';
         label.dataset.id = marker.id;
+        label.setAttribute('aria-haspopup', 'dialog');
+        label.addEventListener('click', () => openMarker(marker));
         if (planned) {
             const hint = document.createElement('small');
             hint.textContent = 'In programma';
@@ -59,6 +62,7 @@ const markerName = document.getElementById('markerName');
 const markerDate = document.getElementById('markerDate');
 const markerError = document.getElementById('markerError');
 const saveMarker = markerForm.querySelector('[type=submit]');
+let editingMarker = null;
 
 function fitMarkerEditor() {
     const viewport = window.visualViewport;
@@ -70,12 +74,22 @@ function fitMarkerEditor() {
 window.visualViewport?.addEventListener('resize', fitMarkerEditor);
 window.visualViewport?.addEventListener('scroll', fitMarkerEditor);
 
-document.getElementById('addMarker').addEventListener('click', () => {
-    markerName.value = '';
-    markerDate.value = localDate();
+function openMarker(marker = null) {
+    editingMarker = marker;
+    document.getElementById('markerTitle').textContent = marker ? 'Modifica marker' : 'Nuovo marker';
+    markerName.value = marker?.name ?? '';
+    markerName.autofocus = !marker;
+    markerDate.value = marker?.date ?? localDate();
     markerError.textContent = '';
     markerEditor.showModal();
     fitMarkerEditor();
+    chart?.draw();
+}
+
+document.getElementById('addMarker').addEventListener('click', () => openMarker());
+markerEditor.addEventListener('close', () => {
+    if (!markerEditor.open) editingMarker = null;
+    chart?.draw();
 });
 
 markerForm.querySelector('.marker-editor__close').addEventListener('click', () => markerEditor.close());
@@ -99,8 +113,9 @@ markerForm.addEventListener('submit', async event => {
     markerError.textContent = '';
     for (const field of markerForm.elements) field.disabled = true;
     try {
-        const response = await fetch('/api/markers', {
-            method: 'POST',
+        const url = editingMarker ? `/api/markers/${editingMarker.id}` : '/api/markers';
+        const response = await fetch(url, {
+            method: editingMarker ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, date: markerDate.value })
         });
@@ -119,18 +134,19 @@ markerForm.addEventListener('submit', async event => {
 
 const markerLines = {
     id: 'markerLines',
-    beforeDatasetsDraw({ctx, chartArea, scales}, args, {days, color}) {
+    beforeDatasetsDraw({ctx, chartArea, scales}, args, {days, color, highlight}) {
+        const selected = markerEditor.open && editingMarker && dayNumber(editingMarker.date);
         ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
-        ctx.beginPath();
         for (const day of days) {
+            ctx.strokeStyle = day === selected ? highlight : color;
+            ctx.lineWidth = day === selected ? 2.5 : 1;
             const x = scales.x.getPixelForValue(day);
+            ctx.beginPath();
             ctx.moveTo(x, chartArea.top);
             ctx.lineTo(x, chartArea.bottom);
+            ctx.stroke();
         }
-        ctx.stroke();
         ctx.restore();
     }
 };

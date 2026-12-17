@@ -603,6 +603,8 @@ a:hover { opacity: 0.7; }
 }
 
 .marker-chip {
+  cursor: pointer;
+  touch-action: manipulation;
   flex: none;
   max-width: 100%;
   min-height: 44px;
@@ -617,6 +619,12 @@ a:hover { opacity: 0.7; }
   line-height: 1.35;
   color: var(--color-text);
   text-align: left;
+}
+
+.marker-chip:focus-visible,
+.marker-chip:active {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
 }
 
 .marker-chip span {
