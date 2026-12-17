@@ -85,6 +85,11 @@ func TestHomelabLogin(t *testing.T) {
 	}
 	get("/register", nil, 404)
 	get("/set-password", nil, 404)
+	password := httptest.NewRecorder()
+	a.server.Handler.ServeHTTP(password, httptest.NewRequest("POST", "/login", nil))
+	if password.Code != http.StatusNotFound {
+		t.Fatalf("password endpoint returned %d in Homelab mode", password.Code)
+	}
 	login := get("/auth/oidc", nil, 302).Result()
 	location, err := login.Location()
 	if err != nil {

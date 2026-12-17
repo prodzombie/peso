@@ -60,6 +60,7 @@ func NewRouter(
 			return nil, err
 		}
 		authHandlers.oidc = login
+		mux.HandleFunc("POST /login", http.NotFound)
 		mux.HandleFunc("GET /auth/oidc", login.start)
 		mux.HandleFunc("GET /auth/oidc/callback", authHandlers.oidcCallback)
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
