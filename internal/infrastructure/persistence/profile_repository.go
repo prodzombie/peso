@@ -16,6 +16,11 @@ func NewProfileRepository(db *DB) interfaces.ProfileRepository {
 	return &profileRepository{db}
 }
 
+func (r *profileRepository) UpdateName(id user.UserID, name string) error {
+	_, err := r.db.Exec("UPDATE users SET name=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", name, id)
+	return err
+}
+
 func (r *profileRepository) ResolveIdentity(identity user.Identity) (user.UserID, error) {
 	tx, err := r.db.Begin()
 	if err != nil {

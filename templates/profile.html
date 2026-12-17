@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Il tuo profilo - Peso</title>
+  <link rel="stylesheet" href="/static/min.css">
+</head>
+<body>
+  <header class="topbar"><div class="container topbar__inner"><a class="brand" href="/users/{{.UserID}}">Peso</a><a href="/logout">Esci</a></div></header>
+  <main class="container page">
+    <section class="page__section page__section--narrow">
+      <h1>Il tuo profilo</h1>
+      {{if .Saved}}<p role="status">Nome salvato.</p>{{end}}
+      {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+      <form method="post" action="/users/{{.UserID}}/profile">
+        <div class="field"><label for="name">Nome visualizzato</label><input id="name" name="name" value="{{.Name}}" autocomplete="given-name" maxlength="100" required></div>
+        <p class="text-muted">Il nome cambia solo in Peso. Il tuo account di accesso rimane lo stesso.</p>
+        {{if .Email}}<p>Email dell'account: {{.Email}}</p>{{end}}
+        <div class="actions"><button type="submit" class="btn btn-primary btn--block">Salva nome</button></div>
+      </form>
+      <p><a href="/users/{{.UserID}}">Torna alle tue pesate</a></p>
+    </section>
+  </main>
+</body>
+</html>

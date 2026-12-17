@@ -80,6 +80,8 @@ func NewRouter(
 		mux.HandleFunc(pattern, middleware.RequireOwner(handle))
 	}
 	owner("GET /users/{userID}", handlers.UserDashboardHandler)
+	owner("GET /users/{userID}/profile", handlers.Profile)
+	owner("POST /users/{userID}/profile", handlers.Profile)
 	owner("GET /users/{userID}/recent-weights", handlers.RecentWeightsHandler)
 	owner("GET /users/{userID}/weight-form", handlers.WeightFormHandler)
 	owner("GET /users/{userID}/goal-form", handlers.GoalFormHandler)
