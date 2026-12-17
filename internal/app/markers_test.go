@@ -59,6 +59,25 @@ func (api markerAPI) request(t *testing.T, owner user.UserID, method, path, body
 	return strings.TrimSpace(res.Body.String())
 }
 
+func TestCreateMarker(t *testing.T) {
+	api := newMarkerAPI(t)
+	const data = `{"name":"  Dieta  ","date":"2096-02-29","user_id":"emilio","id":"other"}`
+	api.request(t, "", "POST", "/api/markers", data, 401)
+	for _, bad := range []string{"{", `{"name":" ","date":"2026-03-12"}`, `{"name":"Dieta","date":"2026-02-29"}`} {
+		api.request(t, "giada", "POST", "/api/markers", bad, 400)
+	}
+	body := api.request(t, "giada", "POST", "/api/markers", data, 201)
+	var m marker.Marker
+	if err := json.Unmarshal([]byte(body), &m); err != nil || m.ID == "" || m.ID == "other" ||
+		m.Name != "Dieta" || m.Date != "2096-02-29" {
+		t.Fatalf("unexpected marker: %s", body)
+	}
+	got, err := api.repo.FindByUserID("giada")
+	if err != nil || len(got) != 1 || got[0] != m {
+		t.Fatalf("persisted markers: %v, %v", got, err)
+	}
+}
+
 func TestListMarkers(t *testing.T) {
 	api := newMarkerAPI(t)
 	want := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
