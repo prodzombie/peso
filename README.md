@@ -15,15 +15,14 @@ A simple and effective web application built with Go and HTMX for monitoring and
 
 ## Prerequisites
 
-- Go 1.21+
-- SQLite3
+- Go 1.24 or newer
 - Make (optional)
 
 ## Quick Start
 
 ```bash
 # Clone the repository
-git clone <repo-url>
+jj git clone <repo-url> peso
 cd peso
 
 # Install dependencies
@@ -36,16 +35,31 @@ go run cmd/main.go
 make run
 ```
 
-The application will be available at http://localhost:8082
-
+The Go binary listens on port 8080 by default. The Docker image sets `PORT=8082`.
 
 ## Configuration
 
-Environment variables (see `.env.example` for defaults):
+Set `BIND_ADDRESS` to choose a network interface. With host networking on
+the ThinkPad, `BIND_ADDRESS=127.0.0.1` and `PORT=8082` keep Peso behind
+the HTTPS proxy. `DB_PATH` defaults to `./peso.db` and `LOG_LEVEL` to `info`.
 
-- `PORT`: Server port (default: 8082)
-- `DB_PATH`: SQLite database path (default: ./peso.db)
-- `LOG_LEVEL`: Log level (default: info)
+### Homelab login
+
+Without OIDC settings, Peso uses local accounts. Set all four variables
+to use Authelia and disable password sign-in, registration and password setup.
+
+| Variable | Value |
+| --- | --- |
+| `OIDC_ISSUER` | HTTPS issuer URL published by Authelia |
+| `OIDC_CLIENT_ID` | Registered client ID |
+| `OIDC_CLIENT_SECRET_FILE` | Read-only file containing the client secret |
+| `OIDC_REDIRECT_URL` | Public HTTPS URL ending in `/auth/oidc/callback` |
+
+The client uses the authorization code flow with PKCE and requests
+`openid profile email groups peso`. The ID token must include the `family`
+or `admin` group. On first sign-in, the provider's `peso_uid` claim selects
+the local profile. Later sign-ins use the stored issuer and subject. A
+display name change in **Profilo** only affects Peso.
 
 ## Development
 
@@ -93,12 +107,19 @@ services:
 
 ## Deployment Guide
 
-For homelab deployment:
+The ThinkPad uses `debian/compose.peso.yaml` from the home server project.
+It mounts the existing state directory at `/var/lib/peso` and reads
+`/var/lib/peso/peso.db`. Build the image from the release revision,
+transfer it with `docker save` and `docker load`, and set the service image
+to the loaded tag. The container runs as the owner of the state directory.
 
-1. Use docker-compose for container orchestration
-2. Configure reverse proxy (nginx/caddy) if needed
-3. Setup periodic SQLite database backups via volumes
-4. Configure SSL certificates for HTTPS access
+Before switching images, take a SQLite online backup and run
+`PRAGMA quick_check` on it. Peso embeds the migrations and runs them at
+startup regardless of the working directory. Revisions 007 and 008 preserve
+Homelab identities and skip the first weigh-in for profiles with a history.
+Revision 009 adds the markers table and its index. Check `/health`, `/ready`
+and the Homelab login page after the switch. An anonymous request to
+`/api/markers` should return 401.
 
 ## Contributing
 
