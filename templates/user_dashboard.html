@@ -416,23 +416,26 @@
         // ============================================================
         // Chart
         // ============================================================
-        function itToDate(itDate) {
-            const [d,m,y] = itDate.split('/');
-            return new Date(y, m-1, d);
+        // Map calendar dates to equally spaced days, including across daylight saving changes.
+        const dayMs = 86400000;
+        function dayNumber(isoDate) {
+            return Date.parse(isoDate) / dayMs;
         }
 
-        function aggregateDailyAverage(data) {
+        function dayLabel(day, includeYear = false) {
+            const [year, month, date] = new Date(day * dayMs).toISOString().slice(0, 10).split('-');
+            return includeYear ? `${date}/${month}/${year}` : `${date}/${month}`;
+        }
+
+        function aggregateDailyAverage(points) {
             const groups = new Map();
-            for (const w of data) {
-                const d = w.date;
-                if (!groups.has(d)) groups.set(d, []);
-                groups.get(d).push(w.value);
+            for (const {x, y} of points) {
+                if (!groups.has(x)) groups.set(x, []);
+                groups.get(x).push(y);
             }
-            const dates = Array.from(groups.keys()).sort((a, b) => itToDate(a) - itToDate(b));
-            return dates.map(d => {
-                const vals = groups.get(d);
-                return { date: d, value: vals.reduce((a,b)=>a+b,0)/vals.length };
-            });
+            return Array.from(groups, ([x, values]) => ({
+                x, y: values.reduce((a, b) => a + b, 0) / values.length
+            })).sort((a, b) => a.x - b.x);
         }
 
         async function renderChart() {
@@ -451,12 +454,14 @@
                     return;
                 }
 
-                const averaged = aggregateDailyAverage(data);
-                const labels = averaged.map(p => p.date);
-                const avgValues = averaged.map(p => p.value);
-                const rawPoints = data.map(w => ({ x: w.date, y: w.value, t: w.time }));
+                const rawPoints = data.map(w => ({
+                    x: dayNumber(w.date.split('/').reverse().join('-')), y: w.value, t: w.time
+                }));
+                const averaged = aggregateDailyAverage(rawPoints);
+                const xMin = averaged[0].x - (averaged.length === 1 ? 1 : 0);
+                const xMax = averaged[averaged.length - 1].x + (averaged.length === 1 ? 1 : 0);
 
-                const allWeightValues = [...avgValues, ...rawPoints.map(p => p.y)];
+                const allWeightValues = rawPoints.map(p => p.y);
                 if (goal) allWeightValues.push(parseFloat(goal.targetWeight));
                 const minWeight = Math.min(...allWeightValues);
                 const maxWeight = Math.max(...allWeightValues);
@@ -470,7 +475,6 @@
                 const config = {
                     type: 'line',
                     data: {
-                        labels,
                         datasets: [
                             {
                                 type: 'scatter',
@@ -486,19 +490,19 @@
                             {
                                 type: 'line',
                                 label: 'Media',
-                                data: avgValues,
+                                data: averaged,
                                 borderColor: colors.line,
                                 backgroundColor: colors.lineFill,
                                 borderWidth: 2,
                                 tension: isLongPeriod ? 0.4 : 0.3,
-                                pointRadius: 0,
+                                pointRadius: averaged.length === 1 ? 3 : 0,
                                 pointHoverRadius: 0,
                                 fill: true
                             },
                             {
                                 type: 'line',
                                 label: 'Obiettivo',
-                                data: (goal && labels.length > 0) ? [{ x: labels[0], y: parseFloat(goal.targetWeight) }, { x: labels[labels.length - 1], y: parseFloat(goal.targetWeight) }] : [],
+                                data: goal ? [xMin, xMax].map(x => ({ x, y: Number(goal.targetWeight) })) : [],
                                 parsing: { xAxisKey: 'x', yAxisKey: 'y' },
                                 borderColor: colors.goal,
                                 backgroundColor: 'transparent',
@@ -525,13 +529,13 @@
                                 cornerRadius: 4,
                                 displayColors: false,
                                 callbacks: {
-                                    title: (items) => items[0]?.label || '',
+                                    title: items => dayLabel(items[0].parsed.x, true),
                                     label: (ctx) => {
                                         if (ctx.dataset.type === 'scatter') {
                                             const time = ctx.raw?.t || '';
                                             return time ? `${ctx.formattedValue} kg (${time})` : `${ctx.formattedValue} kg`;
                                         }
-                                        return `Media: ${ctx.formattedValue} kg`;
+                                        return `${ctx.dataset.label}: ${ctx.formattedValue} kg`;
                                     }
                                 }
                             }
@@ -550,9 +554,15 @@
                                 }
                             },
                             x: {
+                                type: 'linear',
+                                min: xMin,
+                                max: xMax,
                                 grid: { display: false },
                                 border: { display: false },
                                 ticks: {
+                                    precision: 0,
+                                    callback: day => dayLabel(day, xMax - xMin >= 365),
+                                    maxRotation: 0,
                                     font: { size: 11, weight: '500' },
                                     color: colors.tick,
                                     maxTicksLimit: 6,
@@ -564,24 +574,8 @@
                 };
 
                 if (chart) {
-                    chart.data.labels = labels;
-                    chart.data.datasets[0].data = isLongPeriod ? [] : rawPoints;
-                    chart.data.datasets[0].pointBackgroundColor = colors.scatter;
-                    chart.data.datasets[1].data = avgValues;
-                    chart.data.datasets[1].tension = isLongPeriod ? 0.4 : 0.3;
-                    chart.data.datasets[1].borderColor = colors.line;
-                    chart.data.datasets[1].backgroundColor = colors.lineFill;
-                    const goalLineData = (goal && labels.length > 0) ? [{ x: labels[0], y: parseFloat(goal.targetWeight) }, { x: labels[labels.length - 1], y: parseFloat(goal.targetWeight) }] : [];
-                    chart.data.datasets[2].data = goalLineData;
-                    chart.data.datasets[2].borderColor = colors.goal;
-                    chart.options.plugins.tooltip.backgroundColor = colors.tooltip;
-                    chart.options.plugins.tooltip.titleColor = colors.tooltipText;
-                    chart.options.plugins.tooltip.bodyColor = colors.tooltipText;
-                    chart.options.scales.y.grid.color = colors.grid;
-                    chart.options.scales.y.ticks.color = colors.tick;
-                    chart.options.scales.x.ticks.color = colors.tick;
-                    chart.options.scales.y.min = yMin;
-                    chart.options.scales.y.max = yMax;
+                    chart.data = config.data;
+                    chart.options = config.options;
                     chart.update('none');
                 } else {
                     chart = new Chart(ctx, config);
