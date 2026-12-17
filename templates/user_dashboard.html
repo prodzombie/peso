@@ -87,6 +87,7 @@
                     <div class="empty-state" id="chartStatus" role="status" hidden></div>
                 </div>
                 <div class="markers">
+                    <button class="btn btn-sm" type="button" id="addMarker" aria-haspopup="dialog">+ Marker</button>
                     <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
                 </div>
             </div>
@@ -105,6 +106,23 @@
         </section>
 
     </main>
+
+    <dialog class="bottom-sheet marker-editor" id="markerEditor" aria-labelledby="markerTitle">
+        <form id="markerForm" class="bottom-sheet__content">
+            <header class="bottom-sheet__header">
+                <h2 class="bottom-sheet__title" id="markerTitle">Nuovo marker</h2>
+                <button type="button" class="marker-editor__close" aria-label="Annulla">×</button>
+            </header>
+            <label for="markerName">Nome</label>
+            <input id="markerName" type="text" placeholder="Es. Inizio dieta" autocomplete="off" enterkeyhint="done" required autofocus>
+            <div class="marker-editor__date">
+                <label for="markerDate">Data</label>
+                <input id="markerDate" type="date" required>
+            </div>
+            <p id="markerError" role="alert"></p>
+            <button type="submit" class="btn btn-primary btn--block">Salva</button>
+        </form>
+    </dialog>
 
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
@@ -378,12 +396,16 @@
         // ============================================================
         document.getElementById('periodChips').addEventListener('click', (e) => {
             const chip = e.target.closest('.period-chip');
-            if (!chip) return;
-            document.querySelectorAll('.period-chip').forEach(c => c.classList.remove('period-chip--active'));
-            chip.classList.add('period-chip--active');
-            currentPeriod = chip.dataset.period;
-            renderChart();
+            if (chip) selectPeriod(chip.dataset.period);
         });
+
+        function selectPeriod(period) {
+            currentPeriod = period;
+            document.querySelectorAll('.period-chip').forEach(chip => {
+                chip.classList.toggle('period-chip--active', chip.dataset.period === period);
+            });
+            return renderChart();
+        }
 
         // ============================================================
         // Pull to Refresh
@@ -393,7 +415,7 @@
         const pullIndicator = document.getElementById('pullIndicator');
 
         document.addEventListener('touchstart', (e) => {
-            if (window.scrollY === 0) {
+            if (!markerEditor.open && window.scrollY === 0) {
                 pullStartY = e.touches[0].clientY;
                 isPulling = true;
             }
