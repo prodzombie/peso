@@ -3,16 +3,18 @@ package config
 import "os"
 
 type Config struct {
-	Port     string
-	DBPath   string
-	LogLevel string
+	BindAddress string
+	Port        string
+	DBPath      string
+	LogLevel    string
 }
 
 func Load() *Config {
 	return &Config{
-		Port:     getEnv("PORT", "8080"),
-		DBPath:   getEnv("DB_PATH", "./peso.db"),
-		LogLevel: getEnv("LOG_LEVEL", "info"),
+		BindAddress: os.Getenv("BIND_ADDRESS"),
+		Port:        getEnv("PORT", "8080"),
+		DBPath:      getEnv("DB_PATH", "./peso.db"),
+		LogLevel:    getEnv("LOG_LEVEL", "info"),
 	}
 }
 

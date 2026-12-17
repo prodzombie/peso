@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 
 	assets "peso"
@@ -52,7 +53,7 @@ func New(cfg *config.Config) (*App, error) {
 	router := web.NewRouter(weightTracker, goalTracker, markerTracker, authService, userRepo, logger)
 
 	server := &http.Server{
-		Addr:    ":" + cfg.Port,
+		Addr:    net.JoinHostPort(cfg.BindAddress, cfg.Port),
 		Handler: router,
 	}
 
