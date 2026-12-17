@@ -20,10 +20,14 @@ func (t *MarkerTracker) List(owner user.UserID) ([]marker.Marker, error) {
 	return t.repo.FindByUserID(owner)
 }
 
-func (t *MarkerTracker) Create(owner user.UserID, name, date string) (marker.Marker, error) {
-	m, err := marker.New(uuid.NewString(), name, date)
+func (t *MarkerTracker) Save(owner user.UserID, id, name, date string) (marker.Marker, error) {
+	m, err := marker.New(id, name, date)
 	if err != nil {
 		return marker.Marker{}, err
 	}
+	if id != "" {
+		return m, t.repo.Update(owner, m)
+	}
+	m.ID = uuid.NewString()
 	return m, t.repo.Create(owner, m)
 }

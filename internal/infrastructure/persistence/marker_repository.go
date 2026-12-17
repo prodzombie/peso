@@ -1,6 +1,8 @@
 package persistence
 
 import (
+	"database/sql"
+
 	"peso/internal/domain/marker"
 	"peso/internal/domain/user"
 	"peso/internal/interfaces"
@@ -17,6 +19,22 @@ func NewMarkerRepository(db *DB) interfaces.MarkerRepository {
 func (r *markerRepository) Create(userID user.UserID, m marker.Marker) error {
 	_, err := r.db.Exec("INSERT INTO markers (id, user_id, name, date) VALUES (?, ?, ?, ?)",
 		m.ID, userID, m.Name, m.Date)
+	return err
+}
+
+func (r *markerRepository) Update(userID user.UserID, m marker.Marker) error {
+	return markerChanged(r.db.Exec("UPDATE markers SET name = ?, date = ? WHERE user_id = ? AND id = ?",
+		m.Name, m.Date, userID, m.ID))
+}
+
+func markerChanged(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err == nil && n == 0 {
+		return marker.ErrNotFound
+	}
 	return err
 }
 

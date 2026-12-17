@@ -44,9 +44,13 @@ func (h markerHandlers) save(w http.ResponseWriter, r *http.Request, owner user.
 		writeError(h.logger, w, r, http.StatusBadRequest, "Invalid marker", err)
 		return
 	}
-	m, err := h.tracker.Create(owner, input.Name, input.Date)
+	m, err := h.tracker.Save(owner, r.PathValue("id"), input.Name, input.Date)
 	if errors.Is(err, marker.ErrEmptyName) || errors.Is(err, marker.ErrInvalidDate) {
 		writeError(h.logger, w, r, http.StatusBadRequest, "Invalid marker", err)
+		return
+	}
+	if errors.Is(err, marker.ErrNotFound) {
+		writeError(h.logger, w, r, http.StatusNotFound, "Marker not found", err)
 		return
 	}
 	if err != nil {
@@ -54,6 +58,8 @@ func (h markerHandlers) save(w http.ResponseWriter, r *http.Request, owner user.
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
+	if r.Method == http.MethodPost {
+		w.WriteHeader(http.StatusCreated)
+	}
 	json.NewEncoder(w).Encode(m)
 }

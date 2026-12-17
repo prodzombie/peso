@@ -9,6 +9,7 @@ import (
 var (
 	ErrEmptyName   = errors.New("marker name cannot be empty")
 	ErrInvalidDate = errors.New("invalid marker date")
+	ErrNotFound    = errors.New("marker not found")
 )
 
 type Marker struct {

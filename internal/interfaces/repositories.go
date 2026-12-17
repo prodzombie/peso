@@ -43,6 +43,7 @@ type WeightRepository interface {
 
 type MarkerRepository interface {
 	Create(userID user.UserID, m marker.Marker) error
+	Update(userID user.UserID, m marker.Marker) error
 	FindByUserID(userID user.UserID) ([]marker.Marker, error)
 }
 

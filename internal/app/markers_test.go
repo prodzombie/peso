@@ -78,6 +78,34 @@ func TestCreateMarker(t *testing.T) {
 	}
 }
 
+func TestUpdateMarker(t *testing.T) {
+	api := newMarkerAPI(t)
+	original := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
+	if err := api.repo.Create("giada", original); err != nil {
+		t.Fatal(err)
+	}
+	const data = `{"name":"Nuova dieta","date":"2026-03-13"}`
+	api.request(t, "", "PUT", "/api/markers/m1", data, 401)
+	api.request(t, "emilio", "PUT", "/api/markers/m1", data, 404)
+	api.request(t, "giada", "PUT", "/api/markers/missing", data, 404)
+	api.request(t, "giada", "PUT", "/api/markers/m1", `{"name":"Dieta","date":"bad"}`, 400)
+	got, err := api.repo.FindByUserID("giada")
+	if err != nil || len(got) != 1 || got[0] != original {
+		t.Fatalf("rejected update changed markers: %v, %v", got, err)
+	}
+
+	body := api.request(t, "giada", "PUT", "/api/markers/m1", data, 200)
+	want := marker.Marker{ID: "m1", Name: "Nuova dieta", Date: "2026-03-13"}
+	var updated marker.Marker
+	if err := json.Unmarshal([]byte(body), &updated); err != nil || updated != want {
+		t.Fatalf("unexpected updated marker: %s", body)
+	}
+	got, err = api.repo.FindByUserID("giada")
+	if err != nil || len(got) != 1 || got[0] != want {
+		t.Fatalf("persisted markers: %v, %v", got, err)
+	}
+}
+
 func TestListMarkers(t *testing.T) {
 	api := newMarkerAPI(t)
 	want := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
