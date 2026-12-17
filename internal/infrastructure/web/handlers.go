@@ -3,9 +3,9 @@ package web
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"html/template"
 	"log/slog"
+	"math"
 	"net/http"
 	"peso/internal/application"
 	"peso/internal/domain/goal"
