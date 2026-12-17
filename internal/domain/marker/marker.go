@@ -12,9 +12,9 @@ var (
 )
 
 type Marker struct {
-	ID   string
-	Name string
-	Date string
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Date string `json:"date"`
 }
 
 func New(id, name, date string) (Marker, error) {

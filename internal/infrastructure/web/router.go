@@ -36,6 +36,7 @@ func (m *mergedFileServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func NewRouter(
 	weightTracker *application.WeightTracker,
 	goalTracker *application.GoalTracker,
+	markerTracker *application.MarkerTracker,
 	authService *application.AuthService,
 	userRepo interfaces.UserRepository,
 	logger *slog.Logger,
@@ -74,6 +75,9 @@ func NewRouter(
 	mux.HandleFunc("GET /api/weights/{userID}", handlers.WeightHistoryHandler)
 	mux.HandleFunc("GET /api/weights/latest/{userID}", handlers.WeightLatestHandler)
 	mux.HandleFunc("POST /api/goals", handlers.AddGoalHandler)
+
+	markers := markerHandlers{tracker: markerTracker, logger: logger}
+	mux.HandleFunc("GET /api/markers", markers.list)
 
 	var handler http.Handler = mux
 	handler = middleware.SessionMiddleware(authService)(handler)

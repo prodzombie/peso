@@ -1,0 +1,78 @@
+package app
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"peso/internal/config"
+	"peso/internal/domain/marker"
+	"peso/internal/domain/session"
+	"peso/internal/domain/user"
+	"peso/internal/infrastructure/middleware"
+	"peso/internal/infrastructure/persistence"
+	"peso/internal/interfaces"
+)
+
+type markerAPI struct {
+	http.Handler
+	repo     interfaces.MarkerRepository
+	sessions interfaces.SessionRepository
+}
+
+func newMarkerAPI(t *testing.T) markerAPI {
+	t.Helper()
+	t.Chdir("../..") // App loads the production migrations relative to the project root.
+	app, err := New(&config.Config{DBPath: t.TempDir() + "/peso.db"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { app.Close() })
+	return markerAPI{
+		Handler:  app.server.Handler,
+		repo:     persistence.NewMarkerRepository(app.db),
+		sessions: persistence.NewSessionRepository(app.db),
+	}
+}
+
+func (api markerAPI) request(t *testing.T, owner user.UserID, method, path, body string, status int) string {
+	t.Helper()
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if owner != "" {
+		s, err := session.NewSession(owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := api.sessions.Save(s); err != nil {
+			t.Fatal(err)
+		}
+		req.AddCookie(&http.Cookie{Name: middleware.CookieName, Value: s.Token()})
+	}
+	res := httptest.NewRecorder()
+	api.ServeHTTP(res, req)
+	if res.Code != status {
+		t.Fatalf("%s %s as %q: got %d, want %d: %.160s", method, path, owner, res.Code, status, res.Body.String())
+	}
+	return strings.TrimSpace(res.Body.String())
+}
+
+func TestListMarkers(t *testing.T) {
+	api := newMarkerAPI(t)
+	want := marker.Marker{ID: "m1", Name: "Dieta", Date: "2026-03-12"}
+	if err := api.repo.Create("giada", want); err != nil {
+		t.Fatal(err)
+	}
+	api.request(t, "", "GET", "/api/markers", "", 401)
+	if body := api.request(t, "emilio", "GET", "/api/markers?user_id=giada", "", 200); body != "[]" {
+		t.Fatalf("expected empty list, got %s", body)
+	}
+	body := api.request(t, "giada", "GET", "/api/markers", "", 200)
+	var got []map[string]string
+	if err := json.Unmarshal([]byte(body), &got); err != nil || len(got) != 1 ||
+		got[0]["id"] != want.ID || got[0]["date"] != want.Date || got[0]["name"] != want.Name {
+		t.Fatalf("unexpected markers: %s", body)
+	}
+}

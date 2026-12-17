@@ -41,13 +41,14 @@ func New(cfg *config.Config) (*App, error) {
 
 	weightTracker := application.NewWeightTracker(userRepo, weightRepo)
 	goalTracker := application.NewGoalTracker(userRepo, weightRepo, goalRepo)
+	markerTracker := application.NewMarkerTracker(persistence.NewMarkerRepository(db))
 	authService := application.NewAuthService(userRepo, sessionRepo)
 
 	if err := authService.CleanupExpiredSessions(); err != nil {
 		logger.Warn("failed_to_cleanup_sessions", slog.Any("error", err))
 	}
 
-	router := web.NewRouter(weightTracker, goalTracker, authService, userRepo, logger)
+	router := web.NewRouter(weightTracker, goalTracker, markerTracker, authService, userRepo, logger)
 
 	server := &http.Server{
 		Addr:    ":" + cfg.Port,
