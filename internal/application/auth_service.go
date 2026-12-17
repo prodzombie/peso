@@ -56,16 +56,8 @@ func (s *AuthService) Register(name, email, password string) (*user.User, *sessi
 		return nil, nil, err
 	}
 
-	sess, err := session.NewSession(u.ID())
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if err := s.sessionRepo.Save(sess); err != nil {
-		return nil, nil, err
-	}
-
-	return u, sess, nil
+	sess, err := s.CreateSession(u.ID())
+	return u, sess, err
 }
 
 func (s *AuthService) Login(email, password string) (*user.User, *session.Session, error) {
@@ -84,16 +76,8 @@ func (s *AuthService) Login(email, password string) (*user.User, *session.Sessio
 		return nil, nil, ErrInvalidCredentials
 	}
 
-	sess, err := session.NewSession(u.ID())
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if err := s.sessionRepo.Save(sess); err != nil {
-		return nil, nil, err
-	}
-
-	return u, sess, nil
+	sess, err := s.CreateSession(u.ID())
+	return u, sess, err
 }
 
 func (s *AuthService) SetPassword(email, password string) (*user.User, *session.Session, error) {
@@ -112,16 +96,16 @@ func (s *AuthService) SetPassword(email, password string) (*user.User, *session.
 		return nil, nil, err
 	}
 
-	sess, err := session.NewSession(u.ID())
+	sess, err := s.CreateSession(u.ID())
+	return u, sess, err
+}
+
+func (s *AuthService) CreateSession(id user.UserID) (*session.Session, error) {
+	sess, err := session.NewSession(id)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-
-	if err := s.sessionRepo.Save(sess); err != nil {
-		return nil, nil, err
-	}
-
-	return u, sess, nil
+	return sess, s.sessionRepo.Save(sess)
 }
 
 func (s *AuthService) Logout(token string) error {
@@ -140,7 +124,7 @@ func (s *AuthService) ValidateSession(token string) (*user.User, error) {
 	}
 
 	u, err := s.userRepo.FindByID(sess.UserID())
-	if err != nil {
+	if err != nil || !u.IsActive() {
 		return nil, ErrAuthUserNotFound
 	}
 

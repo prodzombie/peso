@@ -39,7 +39,7 @@ func New(cfg *config.Config) (*App, error) {
 	userRepo := persistence.NewUserRepository(db)
 	weightRepo := persistence.NewWeightRepository(db)
 	goalRepo := persistence.NewGoalRepository(db)
-	sessionRepo := persistence.NewSessionRepository(db, false)
+	sessionRepo := persistence.NewSessionRepository(db, cfg.OIDC != nil)
 
 	weightTracker := application.NewWeightTracker(userRepo, weightRepo)
 	goalTracker := application.NewGoalTracker(userRepo, weightRepo, goalRepo)
@@ -50,7 +50,12 @@ func New(cfg *config.Config) (*App, error) {
 		logger.Warn("failed_to_cleanup_sessions", slog.Any("error", err))
 	}
 
-	router := web.NewRouter(weightTracker, goalTracker, markerTracker, authService, userRepo, logger)
+	router, err := web.NewRouter(weightTracker, goalTracker, markerTracker, authService,
+		persistence.NewProfileRepository(db), cfg.OIDC, logger)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
 
 	server := &http.Server{
 		Addr:    net.JoinHostPort(cfg.BindAddress, cfg.Port),

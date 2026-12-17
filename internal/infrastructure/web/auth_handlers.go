@@ -15,6 +15,7 @@ import (
 
 type AuthHandlers struct {
 	authService *application.AuthService
+	oidc        *oidcLogin
 	templates   *template.Template
 	logger      *slog.Logger
 }
@@ -41,7 +42,11 @@ func (h *AuthHandlers) LoginPageHandler(w http.ResponseWriter, r *http.Request) 
 		Title: "Login - Peso",
 	}
 
-	if err := h.templates.ExecuteTemplate(w, "login.html", data); err != nil {
+	page := "login.html"
+	if h.oidc != nil {
+		page = "oidc_login.html"
+	}
+	if err := h.templates.ExecuteTemplate(w, page, data); err != nil {
 		writeError(h.logger, w, r, http.StatusInternalServerError, "Template error", err)
 	}
 }
@@ -82,7 +87,7 @@ func (h *AuthHandlers) LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	middleware.SetSessionCookie(w, sess.Token())
+	middleware.SetSessionCookie(w, sess.Token(), false)
 	http.Redirect(w, r, "/users/"+u.ID().String(), http.StatusSeeOther)
 }
 
@@ -161,7 +166,7 @@ func (h *AuthHandlers) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	middleware.SetSessionCookie(w, sess.Token())
+	middleware.SetSessionCookie(w, sess.Token(), false)
 	http.Redirect(w, r, "/users/"+u.ID().String(), http.StatusSeeOther)
 }
 
@@ -244,7 +249,7 @@ func (h *AuthHandlers) SetPasswordHandler(w http.ResponseWriter, r *http.Request
 		MaxAge: -1,
 	})
 
-	middleware.SetSessionCookie(w, sess.Token())
+	middleware.SetSessionCookie(w, sess.Token(), false)
 	http.Redirect(w, r, "/users/"+u.ID().String(), http.StatusSeeOther)
 }
 
@@ -254,8 +259,8 @@ func (h *AuthHandlers) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 		h.authService.Logout(token)
 	}
 
-	middleware.ClearSessionCookie(w)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	middleware.SetSessionCookie(w, "", h.oidc != nil)
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 
 func loadAuthTemplates() *template.Template {

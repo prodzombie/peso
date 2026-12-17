@@ -24,17 +24,17 @@ import (
 type Handlers struct {
 	weightTracker *application.WeightTracker
 	goalTracker   *application.GoalTracker
-	userRepo      interfaces.UserRepository
+	profiles      interfaces.ProfileRepository
 	templates     *template.Template
 	logger        *slog.Logger
 }
 
 // NewHandlers creates new web handlers
-func NewHandlers(weightTracker *application.WeightTracker, goalTracker *application.GoalTracker, userRepo interfaces.UserRepository, logger *slog.Logger) *Handlers {
+func NewHandlers(weightTracker *application.WeightTracker, goalTracker *application.GoalTracker, profiles interfaces.ProfileRepository, logger *slog.Logger) *Handlers {
 	return &Handlers{
 		weightTracker: weightTracker,
 		goalTracker:   goalTracker,
-		userRepo:      userRepo,
+		profiles:      profiles,
 		templates:     loadTemplates(),
 		logger:        logger,
 	}

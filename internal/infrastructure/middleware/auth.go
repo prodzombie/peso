@@ -17,10 +17,10 @@ const (
 	CookieName    string = "peso_session"
 )
 
-func SessionMiddleware(authService *application.AuthService) func(http.Handler) http.Handler {
+func SessionMiddleware(authService *application.AuthService, homelab bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			cookie, err := r.Cookie(CookieName)
+			cookie, err := r.Cookie(cookieName(homelab))
 			if err != nil || cookie.Value == "" {
 				next.ServeHTTP(w, r)
 				return
@@ -28,7 +28,7 @@ func SessionMiddleware(authService *application.AuthService) func(http.Handler) 
 
 			u, err := authService.ValidateSession(cookie.Value)
 			if err != nil {
-				ClearSessionCookie(w)
+				SetSessionCookie(w, "", homelab)
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -79,24 +79,20 @@ func SessionTokenFromContext(ctx context.Context) string {
 	return token
 }
 
-func SetSessionCookie(w http.ResponseWriter, token string) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     CookieName,
-		Value:    token,
-		Path:     "/",
-		MaxAge:   30 * 24 * 60 * 60, // 30 days
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	})
+func cookieName(homelab bool) string {
+	if homelab {
+		return "__Host-" + CookieName
+	}
+	return CookieName
 }
 
-func ClearSessionCookie(w http.ResponseWriter) {
+func SetSessionCookie(w http.ResponseWriter, token string, homelab bool) {
+	age := 30 * 24 * 60 * 60
+	if token == "" {
+		age = -1
+	}
 	http.SetCookie(w, &http.Cookie{
-		Name:     CookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
+		Name: cookieName(homelab), Value: token, Path: "/", MaxAge: age,
+		Secure: homelab, HttpOnly: true, SameSite: http.SameSiteLaxMode,
 	})
 }
