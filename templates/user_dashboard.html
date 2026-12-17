@@ -84,6 +84,10 @@
                 </div>
                 <div class="chart__body">
                     <canvas id="weightChart"></canvas>
+                    <div class="empty-state" id="chartStatus" role="status" hidden></div>
+                </div>
+                <div class="markers">
+                    <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
                 </div>
             </div>
         </section>
@@ -440,32 +444,40 @@
             })).sort((a, b) => a.x - b.x);
         }
 
+        const chartStatus = document.getElementById('chartStatus');
+        function showChartStatus(message) {
+            chart?.destroy();
+            chart = null;
+            ctx.canvas.hidden = true;
+            chartStatus.textContent = message;
+            chartStatus.hidden = false;
+        }
+
         let chartRequest = 0;
         async function renderChart() {
             const request = ++chartRequest;
             try {
                 const [data, markers] = await Promise.all([
-                    fetch(`/api/weights/${userId}?period=${currentPeriod}`).then(r => r.json()),
+                    fetch(`/api/weights/${userId}?period=${currentPeriod}`).then(r => r.json()).catch(() => undefined),
                     fetch('/api/markers').then(r => r.json()).catch(() => null)
                 ]);
                 if (request !== chartRequest) return;
 
-                if (!data || !Array.isArray(data) || data.length === 0) {
-                    document.querySelector('.chart__body').innerHTML = '<div class="empty-state">Nessun dato</div>';
-                    return;
-                }
+                const dates = renderMarkers(markers, currentPeriod);
+                // Weight history returns null when there are no measurements.
+                if (data !== null && !Array.isArray(data)) return showChartStatus('Errore caricamento');
+                if (!data?.length && !dates.length) return showChartStatus('Nessuna pesata');
+                ctx.canvas.hidden = false;
+                chartStatus.hidden = true;
 
-                const rawPoints = data.map(w => ({
+                const rawPoints = (data || []).map(w => ({
                     x: dayNumber(w.date.split('/').reverse().join('-')), y: w.value, t: w.time
                 }));
                 const averaged = aggregateDailyAverage(rawPoints);
-                const start = markerPeriodStart(currentPeriod);
-                const today = localDate();
-                const visible = Array.isArray(markers) ? markers.filter(m => m.date >= start) : [];
-                const dates = visible.filter(m => currentPeriod === 'all' || m.date <= today).map(m => m.date);
-                const days = [...new Set(dates)].map(dayNumber);
-                let xMin = Math.min(averaged[0].x, ...days);
-                let xMax = Math.max(averaged[averaged.length - 1].x, ...days);
+                const days = dates.map(dayNumber);
+                const chartDays = [...days, ...averaged.map(p => p.x)];
+                let xMin = Math.min(...chartDays);
+                let xMax = Math.max(...chartDays);
                 if (xMin === xMax) {
                     xMin--;
                     xMax++;
@@ -473,8 +485,8 @@
 
                 const allWeightValues = rawPoints.map(p => p.y);
                 if (goal) allWeightValues.push(parseFloat(goal.targetWeight));
-                const minWeight = Math.min(...allWeightValues);
-                const maxWeight = Math.max(...allWeightValues);
+                const minWeight = rawPoints.length ? Math.min(...allWeightValues) : 0;
+                const maxWeight = rawPoints.length ? Math.max(...allWeightValues) : 0;
                 const padding = (maxWeight - minWeight) * 0.1 || 1;
                 const yMin = Math.max(0, minWeight - padding);
                 const yMax = maxWeight + padding;
@@ -513,7 +525,7 @@
                             {
                                 type: 'line',
                                 label: 'Obiettivo',
-                                data: goal ? [xMin, xMax].map(x => ({ x, y: Number(goal.targetWeight) })) : [],
+                                data: goal && rawPoints.length ? [xMin, xMax].map(x => ({ x, y: Number(goal.targetWeight) })) : [],
                                 parsing: { xAxisKey: 'x', yAxisKey: 'y' },
                                 borderColor: colors.goal,
                                 backgroundColor: 'transparent',
@@ -554,6 +566,7 @@
                         },
                         scales: {
                             y: {
+                                display: rawPoints.length > 0,
                                 beginAtZero: false,
                                 grid: { color: colors.grid, drawBorder: false },
                                 border: { display: false },
@@ -595,7 +608,7 @@
             } catch (e) {
                 if (request !== chartRequest) return;
                 console.error('Chart error:', e);
-                document.querySelector('.chart__body').innerHTML = '<div class="empty-state">Errore caricamento</div>';
+                showChartStatus('Errore caricamento');
             }
         }
 

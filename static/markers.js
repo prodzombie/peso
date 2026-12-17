@@ -16,6 +16,42 @@ function markerPeriodStart(period) {
     return localDate(start);
 }
 
+const markerList = document.getElementById('markerList');
+
+function renderMarkers(markers, period) {
+    if (!Array.isArray(markers)) {
+        markerList.textContent = 'Marker non disponibili';
+        return [];
+    }
+
+    const today = localDate();
+    const start = markerPeriodStart(period);
+    const dates = new Set();
+    markerList.replaceChildren();
+    for (const marker of markers) {
+        if (marker.date < start) continue;
+        const planned = marker.date > today;
+        if (!planned || period === 'all') dates.add(marker.date);
+
+        const label = document.createElement('span');
+        label.className = 'marker-chip';
+        if (planned) {
+            const hint = document.createElement('small');
+            hint.textContent = 'In programma';
+            label.append(hint);
+        }
+        const date = new Date(marker.date).toLocaleDateString('it-IT', {
+            day: 'numeric', month: 'short', timeZone: 'UTC',
+            year: marker.date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric'
+        });
+        const text = document.createElement('span');
+        text.textContent = `${date} · ${marker.name}`;
+        label.append(text);
+        markerList.append(label);
+    }
+    return [...dates];
+}
+
 const markerLines = {
     id: 'markerLines',
     beforeDatasetsDraw({ctx, chartArea, scales}, args, {days, color}) {
