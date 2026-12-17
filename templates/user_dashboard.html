@@ -113,6 +113,7 @@
         </svg>
     </div>
 
+    <script src="/static/markers.js"></script>
     <script>
         // ============================================================
         // Color Scheme Detection
@@ -126,6 +127,7 @@
                 lineFill: isDark ? 'rgba(242, 242, 242, 0.05)' : 'rgba(17, 17, 17, 0.03)',
                 scatter: isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.15)',
                 goal: isDark ? 'rgb(102, 102, 102)' : 'rgb(200, 200, 200)',
+                marker: isDark ? '#aaaaaa' : '#777777',
                 tooltip: isDark ? 'rgb(242, 242, 242)' : 'rgb(17, 17, 17)',
                 tooltipText: isDark ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)',
                 grid: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
@@ -438,16 +440,15 @@
             })).sort((a, b) => a.x - b.x);
         }
 
+        let chartRequest = 0;
         async function renderChart() {
+            const request = ++chartRequest;
             try {
-                const [data, latest] = await Promise.all([
-                    fetch(`/api/weights/${userId}?period=${currentPeriod}`).then(r=>r.json()).catch(()=>null),
-                    fetch(`/api/weights/latest/${userId}`).then(r=>r.ok?r.json():null).catch(()=>null)
+                const [data, markers] = await Promise.all([
+                    fetch(`/api/weights/${userId}?period=${currentPeriod}`).then(r => r.json()),
+                    fetch('/api/markers').then(r => r.json()).catch(() => null)
                 ]);
-
-                if (latest && latest.value) {
-                    lastWeight = latest.value;
-                }
+                if (request !== chartRequest) return;
 
                 if (!data || !Array.isArray(data) || data.length === 0) {
                     document.querySelector('.chart__body').innerHTML = '<div class="empty-state">Nessun dato</div>';
@@ -458,8 +459,17 @@
                     x: dayNumber(w.date.split('/').reverse().join('-')), y: w.value, t: w.time
                 }));
                 const averaged = aggregateDailyAverage(rawPoints);
-                const xMin = averaged[0].x - (averaged.length === 1 ? 1 : 0);
-                const xMax = averaged[averaged.length - 1].x + (averaged.length === 1 ? 1 : 0);
+                const start = markerPeriodStart(currentPeriod);
+                const today = localDate();
+                const visible = Array.isArray(markers) ? markers.filter(m => m.date >= start) : [];
+                const dates = visible.filter(m => currentPeriod === 'all' || m.date <= today).map(m => m.date);
+                const days = [...new Set(dates)].map(dayNumber);
+                let xMin = Math.min(averaged[0].x, ...days);
+                let xMax = Math.max(averaged[averaged.length - 1].x, ...days);
+                if (xMin === xMax) {
+                    xMin--;
+                    xMax++;
+                }
 
                 const allWeightValues = rawPoints.map(p => p.y);
                 if (goal) allWeightValues.push(parseFloat(goal.targetWeight));
@@ -474,6 +484,7 @@
                 const colors = getChartColors();
                 const config = {
                     type: 'line',
+                    plugins: [markerLines],
                     data: {
                         datasets: [
                             {
@@ -518,6 +529,7 @@
                         maintainAspectRatio: false,
                         interaction: { mode: 'nearest', intersect: false },
                         plugins: {
+                            markerLines: { days, color: colors.marker },
                             legend: { display: false },
                             tooltip: {
                                 backgroundColor: colors.tooltip,
@@ -581,6 +593,7 @@
                     chart = new Chart(ctx, config);
                 }
             } catch (e) {
+                if (request !== chartRequest) return;
                 console.error('Chart error:', e);
                 document.querySelector('.chart__body').innerHTML = '<div class="empty-state">Errore caricamento</div>';
             }
