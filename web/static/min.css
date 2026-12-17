@@ -461,6 +461,17 @@ a:hover { opacity: 0.7; }
   opacity: 0.5;
 }
 
+/* Keep three-digit weights and both touch targets inside the viewport. */
+@media (max-width: 439px) {
+  .stat-hero__row {
+    gap: var(--space-2);
+  }
+
+  .stat-hero__weight {
+    font-size: clamp(var(--text-3xl), 30vw - 3rem, var(--text-5xl));
+  }
+}
+
 @media (min-width: 640px) {
   .stat-hero {
     padding: var(--space-10) 0 var(--space-8);
