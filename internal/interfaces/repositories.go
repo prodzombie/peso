@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"peso/internal/domain/goal"
+	"peso/internal/domain/marker"
 	"peso/internal/domain/session"
 	"peso/internal/domain/user"
 	"peso/internal/domain/weight"
@@ -38,6 +39,11 @@ type WeightRepository interface {
 	FindLatestByUserID(userID user.UserID) (*weight.Weight, error)
 	CountByUserIDAndDate(userID user.UserID, date time.Time) (int, error)
 	Delete(id weight.WeightID) error
+}
+
+type MarkerRepository interface {
+	Create(userID user.UserID, m marker.Marker) error
+	FindByUserID(userID user.UserID) ([]marker.Marker, error)
 }
 
 // GoalRepository defines the interface for goal persistence
