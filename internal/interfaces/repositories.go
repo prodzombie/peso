@@ -30,6 +30,10 @@ type SessionRepository interface {
 	DeleteExpired() error
 }
 
+type ProfileRepository interface {
+	ResolveIdentity(user.Identity) (user.UserID, error)
+}
+
 // WeightRepository defines the interface for weight persistence
 type WeightRepository interface {
 	Save(weight *weight.Weight) error
