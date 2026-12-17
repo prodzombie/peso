@@ -39,7 +39,7 @@ func New(cfg *config.Config) (*App, error) {
 	userRepo := persistence.NewUserRepository(db)
 	weightRepo := persistence.NewWeightRepository(db)
 	goalRepo := persistence.NewGoalRepository(db)
-	sessionRepo := persistence.NewSessionRepository(db)
+	sessionRepo := persistence.NewSessionRepository(db, false)
 
 	weightTracker := application.NewWeightTracker(userRepo, weightRepo)
 	goalTracker := application.NewGoalTracker(userRepo, weightRepo, goalRepo)

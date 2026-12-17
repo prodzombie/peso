@@ -32,7 +32,7 @@ func newMarkerAPI(t *testing.T) markerAPI {
 	return markerAPI{
 		Handler:  app.server.Handler,
 		repo:     persistence.NewMarkerRepository(app.db),
-		sessions: persistence.NewSessionRepository(app.db),
+		sessions: persistence.NewSessionRepository(app.db, false),
 	}
 }
 

@@ -11,17 +11,18 @@ import (
 )
 
 type sessionRepository struct {
-	db *DB
+	db   *DB
+	oidc bool
 }
 
-func NewSessionRepository(db *DB) interfaces.SessionRepository {
-	return &sessionRepository{db: db}
+func NewSessionRepository(db *DB, oidc bool) interfaces.SessionRepository {
+	return &sessionRepository{db: db, oidc: oidc}
 }
 
 func (r *sessionRepository) Save(s *session.Session) error {
 	query := `
-		INSERT OR REPLACE INTO sessions (id, user_id, token, expires_at, created_at)
-		VALUES (?, ?, ?, ?, ?)
+		INSERT INTO sessions (id, user_id, token, expires_at, created_at, oidc)
+		VALUES (?, ?, ?, ?, ?, ?)
 	`
 
 	_, err := r.db.Exec(query,
@@ -30,6 +31,7 @@ func (r *sessionRepository) Save(s *session.Session) error {
 		s.Token(),
 		s.ExpiresAt(),
 		s.CreatedAt(),
+		r.oidc,
 	)
 
 	if err != nil {
@@ -43,7 +45,7 @@ func (r *sessionRepository) FindByToken(token string) (*session.Session, error) 
 	query := `
 		SELECT id, user_id, token, expires_at, created_at
 		FROM sessions
-		WHERE token = ?
+		WHERE token = ? AND oidc = ?
 	`
 
 	var (
@@ -54,7 +56,7 @@ func (r *sessionRepository) FindByToken(token string) (*session.Session, error) 
 		createdAt time.Time
 	)
 
-	err := r.db.QueryRow(query, token).Scan(&id, &userID, &tkn, &expiresAt, &createdAt)
+	err := r.db.QueryRow(query, token, r.oidc).Scan(&id, &userID, &tkn, &expiresAt, &createdAt)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("session not found")
