@@ -4,9 +4,13 @@ import (
 	"cmp"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
+	"peso/internal/domain/goal"
 	"peso/internal/domain/user"
+	"peso/internal/domain/weight"
 	"peso/internal/interfaces"
 )
 
@@ -19,6 +23,38 @@ func NewProfileRepository(db *DB) interfaces.ProfileRepository {
 func (r *profileRepository) UpdateName(id user.UserID, name string) error {
 	_, err := r.db.Exec("UPDATE users SET name=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", name, id)
 	return err
+}
+
+func (r *profileRepository) CompleteOnboarding(id user.UserID, name string, first weight.WeightValue, target *goal.Goal) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Only the submission that changes the flag can add the initial measurement.
+	err = tx.QueryRow(`UPDATE users SET name=?, onboarded=TRUE, updated_at=CURRENT_TIMESTAMP
+		WHERE id=? AND active AND NOT onboarded RETURNING id`, name, id).Scan(&id)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	_, err = tx.Exec(`INSERT INTO weights (id,user_id,value,unit,measured_at)
+		VALUES (?,?,?,'kg',?)`, fmt.Sprintf("weight_%s_%d", id, now.UnixNano()), id, first, now)
+	if err != nil {
+		return err
+	}
+	if target != nil {
+		_, err = tx.Exec(`INSERT INTO goals (id,user_id,target_weight,unit,target_date)
+			VALUES (?,?,?,'kg',?)`, target.ID(), id, target.TargetWeight(), target.TargetDate().ToTime())
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (r *profileRepository) ResolveIdentity(identity user.Identity) (user.UserID, error) {
