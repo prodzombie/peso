@@ -49,13 +49,13 @@
                 <div>
                     <span>Andamento</span>
                 </div>
-                <div class="period-chips" id="periodChips">
-                    <button class="period-chip" data-period="week">1S</button>
-                    <button class="period-chip" data-period="month">1M</button>
-                    <button class="period-chip period-chip--active" data-period="3months">3M</button>
-                    <button class="period-chip" data-period="6months">6M</button>
-                    <button class="period-chip" data-period="year">1A</button>
-                    <button class="period-chip" data-period="all">Tutto</button>
+                <div class="period-chips" id="periodChips" role="group" aria-label="Periodo del grafico">
+                    <button class="period-chip" data-period="week" aria-label="1 settimana" aria-pressed="false">1S</button>
+                    <button class="period-chip" data-period="month" aria-label="1 mese" aria-pressed="false">1M</button>
+                    <button class="period-chip" data-period="3months" aria-label="3 mesi" aria-pressed="true">3M</button>
+                    <button class="period-chip" data-period="6months" aria-label="6 mesi" aria-pressed="false">6M</button>
+                    <button class="period-chip" data-period="year" aria-label="1 anno" aria-pressed="false">1A</button>
+                    <button class="period-chip" data-period="all" aria-label="Tutto" aria-pressed="false">Tutto</button>
                 </div>
             </div>
             <div class="chart__body">
@@ -380,7 +380,7 @@
         function selectPeriod(period) {
             currentPeriod = period;
             document.querySelectorAll('.period-chip').forEach(chip => {
-                chip.classList.toggle('period-chip--active', chip.dataset.period === period);
+                chip.setAttribute('aria-pressed', chip.dataset.period === period);
             });
             return renderChart();
         }

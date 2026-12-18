@@ -581,51 +581,35 @@ a:hover { opacity: 0.7; }
   font-size: var(--text-xs);
 }
 
-/* Period Chips - Tab-like Selection */
+/* Period selector */
 .period-chips {
   display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--ink-05);
-  border-radius: var(--radius-md);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.period-chips::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .period-chip {
-  flex-shrink: 0;
-  padding: var(--space-2) var(--space-3);
+  flex: 1 0 44px;
+  min-height: 44px;
+  padding-inline: var(--space-1);
   border: none;
-  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-out);
-  -webkit-tap-highlight-color: transparent;
 }
 
-@media (max-width: 359px) {
-  .period-chip {
-    flex-grow: 1;
-    padding-inline: var(--space-2);
-  }
-}
-
-.period-chip:hover {
+.period-chip:hover,
+.period-chip[aria-pressed="true"] {
   color: var(--color-text);
 }
 
-.period-chip--active {
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-sm);
+.period-chip[aria-pressed="true"] {
+  font-weight: var(--weight-bold);
+  text-decoration: underline 2px;
+  text-underline-offset: 0.5em;
 }
 
 /* ==============================================================
@@ -1611,14 +1595,6 @@ html:has(.marker-editor[open]) {
 
   .stat-hero__btn:active {
     background: var(--ink-60);
-  }
-
-  .period-chips {
-    background: var(--ink-80);
-  }
-
-  .period-chip--active {
-    background: var(--ink-70);
   }
 
   .numpad__key {
