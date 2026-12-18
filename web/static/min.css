@@ -340,7 +340,8 @@ a:hover { opacity: 0.7; }
    Hero Stat - Large Typography Focus
 ============================================================== */
 .stat-hero {
-  padding: var(--space-8) 0 var(--space-6);
+  container-type: inline-size;
+  padding: var(--space-5) 0;
   text-align: center;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -351,7 +352,6 @@ a:hover { opacity: 0.7; }
 
 .stat-hero__weight {
   font-family: var(--font-display);
-  font-size: var(--text-5xl);
   font-weight: var(--weight-extrabold);
   color: var(--color-text);
   letter-spacing: -0.04em;
@@ -360,9 +360,9 @@ a:hover { opacity: 0.7; }
 }
 
 .stat-hero__unit {
-  font-size: var(--text-xl);
+  font-size: 0.35em;
   font-weight: var(--weight-light);
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
   margin-left: var(--space-1);
   letter-spacing: 0;
 }
@@ -413,10 +413,13 @@ a:hover { opacity: 0.7; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-5);
+  gap: var(--space-2);
 }
 
 .stat-hero__value {
+  /* Leave room for both 48px controls and gaps, even with 500.0 kg. */
+  font-size: min(6rem, (100cqi - 112px) / 3.65);
+  line-height: 1;
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -426,8 +429,8 @@ a:hover { opacity: 0.7; }
   width: 48px;
   height: 48px;
   border-radius: var(--radius-full);
-  border: 1.5px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  background: var(--color-border-subtle);
   color: var(--color-text);
   cursor: pointer;
   display: flex;
@@ -449,8 +452,8 @@ a:hover { opacity: 0.7; }
 }
 
 .stat-hero__btn svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
@@ -461,38 +464,14 @@ a:hover { opacity: 0.7; }
   opacity: 0.5;
 }
 
-/* Keep three-digit weights and both touch targets inside the viewport. */
-@media (max-width: 439px) {
+@container (min-width: 520px) {
   .stat-hero__row {
-    gap: var(--space-2);
-  }
-
-  .stat-hero__weight {
-    font-size: clamp(var(--text-3xl), 30vw - 3rem, var(--text-5xl));
-  }
-}
-
-@media (min-width: 640px) {
-  .stat-hero {
-    padding: var(--space-10) 0 var(--space-8);
-  }
-
-  .stat-hero__weight {
-    font-size: 6rem;
-  }
-
-  .stat-hero__unit {
-    font-size: var(--text-2xl);
+    gap: var(--space-5);
   }
 
   .stat-hero__btn {
     width: 56px;
     height: 56px;
-  }
-
-  .stat-hero__btn svg {
-    width: 24px;
-    height: 24px;
   }
 }
 
