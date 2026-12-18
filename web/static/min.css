@@ -330,36 +330,63 @@ a:hover { opacity: 0.7; }
   opacity: 1;
 }
 
-.topbar__user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+details.account {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  border: none;
 }
 
-.topbar__user-name {
-  font-size: var(--text-sm);
+.account summary {
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  min-height: 44px;
   color: var(--color-text-secondary);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  max-width: 140px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.account summary span {
+  max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.logout-link {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  transition: all var(--duration-fast) var(--ease-out);
+.account summary::after {
+  flex: none;
+  transform: rotate(45deg);
 }
 
-.logout-link:hover {
-  color: var(--color-text);
-  border-color: var(--color-text);
+.account[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.account nav {
+  position: absolute;
+  right: 0;
+  width: max-content;
+  min-width: 10rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-1);
+}
+
+.account a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}
+
+.account a:hover {
+  background: var(--color-border-subtle);
   opacity: 1;
 }
 
@@ -1534,7 +1561,7 @@ html:has(.marker-editor[open]) {
 /* ==============================================================
    Focus States (Accessibility)
 ============================================================== */
-:where(a, button, input, select, textarea):focus-visible {
+:where(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }

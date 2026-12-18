@@ -20,11 +20,13 @@
     <header class="topbar">
         <div class="container topbar__inner">
             <a class="brand" href="/">Peso</a>
-            <div class="topbar__user">
-                <span class="topbar__user-name">{{.UserName}}</span>
-                <a href="/users/{{.UserID}}/profile" class="logout-link">Profilo</a>
-                <a href="/logout" class="logout-link">Esci</a>
-            </div>
+            <details class="account">
+                <summary aria-label="Account di {{.UserName}}"><span>{{.UserName}}</span></summary>
+                <nav aria-label="Account">
+                    <a href="/users/{{.UserID}}/profile">Profilo</a>
+                    <a href="/logout">Esci</a>
+                </nav>
+            </details>
         </div>
     </header>
 
@@ -115,6 +117,19 @@
 
     <script src="/static/markers.js"></script>
     <script>
+        const account = document.querySelector('.account');
+        function closeAccountOutside(event) {
+            if (!account.contains(event.target)) account.open = false;
+        }
+        document.addEventListener('click', closeAccountOutside);
+        document.addEventListener('focusin', closeAccountOutside);
+        account.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && account.open) {
+                account.open = false;
+                account.querySelector('summary').focus();
+            }
+        });
+
         // ============================================================
         // Color Scheme Detection
         // ============================================================
