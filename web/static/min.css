@@ -745,22 +745,27 @@ details.account {
 
 /* Swipe row for delete actions */
 .swipe-row {
-  position: relative;
-  overflow: hidden;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.swipe-row::-webkit-scrollbar {
+  display: none;
 }
 
 .swipe-row__content {
-  position: relative;
-  background: var(--color-surface);
-  z-index: 1;
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
 }
 
 .swipe-row__actions {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
   display: flex;
+  flex: none;
+  scroll-snap-align: end;
 }
 
 .swipe-row__action {
@@ -775,6 +780,10 @@ details.account {
 
 .swipe-row__action--delete {
   background: var(--color-error);
+}
+
+.swipe-row__action:focus-visible {
+  outline-offset: -4px;
 }
 
 .swipe-row__action svg {
@@ -1677,11 +1686,6 @@ html:has(.marker-editor[open]) {
 
   select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-  }
-
-  /* Swipe row in dark mode */
-  .swipe-row__content {
-    background: var(--color-bg);
   }
 
   /* Progress bar background in dark mode */
