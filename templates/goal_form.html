@@ -16,9 +16,6 @@
         <div class="field">
             <label for="target-weight">Peso target (kg)</label>
             <input type="number" id="target-weight" name="target_weight" step="0.1" min="10" max="500" required placeholder="70.0" inputmode="decimal" {{if .ActiveGoal}}value="{{.ActiveGoal.TargetWeight}}"{{end}}>
-            {{if .CurrentWeight}}
-            <span class="caption">Peso attuale: {{.CurrentWeight.Value}} kg</span>
-            {{end}}
         </div>
 
         <div class="field">

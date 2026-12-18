@@ -29,12 +29,14 @@
         <div class="row"><div>Giorni rimanenti</div><div>{{.DaysRemaining}}</div></div>
       {{end}}
     </div>
-    <button class="btn btn-secondary btn--block" hx-get="/users/{{.UserID}}/goal-form"
-            hx-swap="outerHTML">Modifica obiettivo</button>
+    <div id="goal-edit" hx-preserve>
+      <button class="btn btn-secondary btn--block" hx-get="/users/{{.UserID}}/goal-form"
+              hx-swap="outerHTML">Modifica obiettivo</button>
+    </div>
   </div>
 {{else if .HasWeights}}
   <summary>Imposta un obiettivo</summary>
-  <div class="details-content" hx-get="/users/{{.UserID}}/goal-form" hx-trigger="intersect once">
+  <div id="goal-create" hx-preserve class="details-content" hx-get="/users/{{.UserID}}/goal-form" hx-trigger="intersect once">
     Caricamento…
   </div>
 {{else}}

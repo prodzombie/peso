@@ -273,60 +273,25 @@ func (h *Handlers) GoalFormHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Try to get current weight for helper text
-	latest, _ := h.weightTracker.GetLatestWeight(userID)
-	var current struct {
-		Value float64
-		Unit  string
-	}
-	if latest != nil {
-		current.Value = latest.Value().Float64()
-		current.Unit = latest.Unit().String()
-	}
-
-	// Check for active goal to pre-fill form
-	var activeGoal *struct {
+	type goalForm struct {
 		TargetWeight string
 		TargetDate   string
 		Notes        string
 	}
-	if g, _ := h.goalTracker.GetActiveGoal(userID); g != nil {
-		activeGoal = &struct {
-			TargetWeight string
-			TargetDate   string
-			Notes        string
-		}{
-			TargetWeight: fmt.Sprintf("%.1f", g.TargetWeight().Float64()),
-			TargetDate:   g.TargetDate().ToTime().Format("2006-01-02"),
-			Notes:        g.Description(),
-		}
-	}
-
 	data := struct {
-		UserID        string
-		Today         string
-		CurrentWeight *struct {
-			Value float64
-			Unit  string
-		}
-		ActiveGoal *struct {
-			TargetWeight string
-			TargetDate   string
-			Notes        string
-		}
+		UserID     string
+		Today      string
+		ActiveGoal *goalForm
 	}{
 		UserID: userIDStr,
-		Today:  time.Now().Format("2006-01-02"),
-		CurrentWeight: func() *struct {
-			Value float64
-			Unit  string
-		} {
-			if latest != nil {
-				return &current
-			}
-			return nil
-		}(),
-		ActiveGoal: activeGoal,
+		Today:  time.Now().Format(time.DateOnly),
+	}
+	if g, _ := h.goalTracker.GetActiveGoal(userID); g != nil {
+		data.ActiveGoal = &goalForm{
+			TargetWeight: g.TargetWeight().String(),
+			TargetDate:   g.TargetDate().ToTime().Format(time.DateOnly),
+			Notes:        g.Description(),
+		}
 	}
 
 	if err := h.templates.ExecuteTemplate(w, "goal_form.html", data); err != nil {
