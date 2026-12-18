@@ -48,8 +48,9 @@
 
         <section class="chart">
             <div class="chart__head">
-                <div>
-                    <span>Andamento</span>
+                <div class="section-header">
+                    <h2 class="section-header__title">Andamento</h2>
+                    <button class="section-header__action" type="button" id="addMarker" aria-haspopup="dialog">+ Marker</button>
                 </div>
                 <div class="period-chips" id="periodChips" role="group" aria-label="Periodo del grafico">
                     <button class="period-chip" data-period="week" aria-label="1 settimana" aria-pressed="false">1S</button>
@@ -64,16 +65,13 @@
                 <canvas id="weightChart"></canvas>
                 <div class="empty-state" id="chartStatus" role="status" hidden></div>
             </div>
-            <div class="markers">
-                <button class="btn btn-sm" type="button" id="addMarker" aria-haspopup="dialog">+ Marker</button>
-                <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
-            </div>
+            <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
         </section>
 
         <!-- Recent Weights -->
         <section class="dashboard__history">
             <div class="section-header">
-                <span class="section-header__title">Storico</span>
+                <h2 class="section-header__title">Storico</h2>
             </div>
             <div class="list" id="recent-weights"
                  hx-get="/users/{{.UserID}}/recent-weights"
