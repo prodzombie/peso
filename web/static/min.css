@@ -510,7 +510,32 @@ details.account {
 
 .chart__body {
   height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart__plot {
+  flex: 1;
+  min-height: 0;
   position: relative;
+}
+
+.chart__goal {
+  align-self: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__goal--above {
+  order: -1;
+}
+
+.chart__body .empty-state {
+  margin: auto;
+  color: var(--color-text-secondary);
+}
+
+.chart__plot:has(canvas[hidden]) {
+  display: none;
 }
 
 @media (min-width: 640px) {

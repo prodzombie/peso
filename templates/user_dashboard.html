@@ -62,7 +62,10 @@
                 </div>
             </div>
             <div class="chart__body">
-                <canvas id="weightChart"></canvas>
+                <div class="chart__plot">
+                    <canvas id="weightChart" role="img" aria-label="Andamento del peso in kg"></canvas>
+                </div>
+                <span class="chart__goal caption" id="chartGoal" hidden></span>
                 <div class="empty-state" id="chartStatus" role="status" hidden></div>
             </div>
             <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
@@ -144,7 +147,7 @@
                 tooltip: isDark ? 'rgb(242, 242, 242)' : 'rgb(17, 17, 17)',
                 tooltipText: isDark ? 'rgb(17, 17, 17)' : 'rgb(255, 255, 255)',
                 grid: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                tick: isDark ? '#666666' : '#999999'
+                tick: isDark ? '#aaaaaa' : '#666666'
             };
         }
 
@@ -172,7 +175,8 @@
         let isSaving = false;
         const userId = '{{.UserID}}';
         const ctx = document.getElementById('weightChart').getContext('2d');
-        const goal = {{ if .ActiveGoal }}{{ if and .CreatedAt .StartWeight }} { targetWeight: {{.ActiveGoal.TargetWeight}}, targetDate: "{{.ActiveGoal.TargetDate}}", unit: "{{.ActiveGoal.Unit}}", createdAt: "{{.CreatedAt}}", startWeight: {{.StartWeight}} }{{ else }} { targetWeight: {{.ActiveGoal.TargetWeight}}, targetDate: "{{.ActiveGoal.TargetDate}}", unit: "{{.ActiveGoal.Unit}}" }{{ end }}{{ else }} null {{ end }};
+        const targetWeight = {{.TargetWeight}};
+
 
         // ============================================================
         // Toast Notifications
@@ -457,11 +461,34 @@
             })).sort((a, b) => a.x - b.x);
         }
 
+        function weightScale(points) {
+            if (!points.length) return { min: 0, max: 1 };
+
+            const values = points.map(p => p.y);
+            let min = Math.min(...values);
+            let max = Math.max(...values);
+            // Extend the scale by at most half the observed range, or 1 kg for a narrow range.
+            const allowance = Math.max(1, (max - min) / 2);
+            const showGoal = targetWeight !== null && targetWeight >= min - allowance && targetWeight <= max + allowance;
+            if (showGoal) {
+                min = Math.min(min, targetWeight);
+                max = Math.max(max, targetWeight);
+            }
+            const padding = Math.max(0.3, (max - min) * 0.1);
+            return {
+                min: Math.floor((min - padding) * 10) / 10,
+                max: Math.ceil((max + padding) * 10) / 10,
+                showGoal
+            };
+        }
+
+        const chartGoal = document.getElementById('chartGoal');
         const chartStatus = document.getElementById('chartStatus');
         function showChartStatus(message) {
             chart?.destroy();
             chart = null;
             ctx.canvas.hidden = true;
+            chartGoal.hidden = true;
             chartStatus.textContent = message;
             chartStatus.hidden = false;
         }
@@ -496,13 +523,13 @@
                     xMax++;
                 }
 
-                const allWeightValues = rawPoints.map(p => p.y);
-                if (goal) allWeightValues.push(parseFloat(goal.targetWeight));
-                const minWeight = rawPoints.length ? Math.min(...allWeightValues) : 0;
-                const maxWeight = rawPoints.length ? Math.max(...allWeightValues) : 0;
-                const padding = (maxWeight - minWeight) * 0.1 || 1;
-                const yMin = Math.max(0, minWeight - padding);
-                const yMax = maxWeight + padding;
+                const scale = weightScale(rawPoints);
+                chartGoal.hidden = !rawPoints.length || targetWeight === null || scale.showGoal;
+                if (!chartGoal.hidden) {
+                    const above = targetWeight > scale.max;
+                    chartGoal.classList.toggle('chart__goal--above', above);
+                    chartGoal.textContent = `${above ? '↑' : '↓'} Obiettivo ${targetWeight.toFixed(1)} kg`;
+                }
 
                 const isLongPeriod = ['6months', 'year', 'all'].includes(currentPeriod);
 
@@ -538,7 +565,7 @@
                             {
                                 type: 'line',
                                 label: 'Obiettivo',
-                                data: goal && rawPoints.length ? [xMin, xMax].map(x => ({ x, y: Number(goal.targetWeight) })) : [],
+                                data: scale.showGoal ? [xMin, xMax].map(x => ({ x, y: targetWeight })) : [],
                                 parsing: { xAxisKey: 'x', yAxisKey: 'y' },
                                 borderColor: colors.goal,
                                 backgroundColor: 'transparent',
@@ -583,10 +610,12 @@
                                 beginAtZero: false,
                                 grid: { color: colors.grid, drawBorder: false },
                                 border: { display: false },
-                                min: yMin,
-                                max: yMax,
+                                min: scale.min,
+                                max: scale.max,
                                 ticks: {
-                                    font: { size: 11, weight: '500' },
+                                    precision: 1,
+                                    maxTicksLimit: 6,
+                                    font: { size: 12, weight: '500' },
                                     color: colors.tick,
                                     padding: 8
                                 }
@@ -601,7 +630,7 @@
                                     precision: 0,
                                     callback: day => dayLabel(day, xMax - xMin >= 365),
                                     maxRotation: 0,
-                                    font: { size: 11, weight: '500' },
+                                    font: { size: 12, weight: '500' },
                                     color: colors.tick,
                                     maxTicksLimit: 6,
                                     padding: 8

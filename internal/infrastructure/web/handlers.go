@@ -244,40 +244,17 @@ func (h *Handlers) UserDashboardHandler(w http.ResponseWriter, r *http.Request) 
 	currentUser := middleware.UserFromContext(r.Context())
 	userID := currentUser.ID()
 
-	// Get active goal if exists
-	activeGoal, _ := h.goalTracker.GetActiveGoal(userID)
-
-	// Calculate goal progress if goal exists
-	var progress *application.GoalProgress
-	var startWeight interface{}
-	var createdAt interface{}
-	if activeGoal != nil {
-		p, err := h.goalTracker.CalculateProgress(userID)
-		if err == nil {
-			progress = &p
-		}
-
-		// Get starting weight for trajectory calculation
-		if startWeightRecord, err := h.goalTracker.GetStartingWeightForGoal(userID, activeGoal.CreatedAt()); err == nil {
-			startWeight = startWeightRecord.Value().Float64()
-		}
-		createdAt = activeGoal.CreatedAt().Format("02/01/2006")
-	}
-
 	data := struct {
-		UserID      string
-		UserName    string
-		ActiveGoal  interface{}
-		Progress    *application.GoalProgress
-		StartWeight interface{}
-		CreatedAt   interface{}
+		UserID       string
+		UserName     string
+		TargetWeight *float64
 	}{
-		UserID:      userID.String(),
-		UserName:    currentUser.Name(),
-		ActiveGoal:  activeGoal,
-		Progress:    progress,
-		StartWeight: startWeight,
-		CreatedAt:   createdAt,
+		UserID:   userID.String(),
+		UserName: currentUser.Name(),
+	}
+	if active, _ := h.goalTracker.GetActiveGoal(userID); active != nil {
+		target := active.TargetWeight().Float64()
+		data.TargetWeight = &target
 	}
 
 	if err := h.templates.ExecuteTemplate(w, "user_dashboard.html", data); err != nil {
