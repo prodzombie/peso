@@ -333,6 +333,14 @@
             activeButton = null;
         }
 
+        // Keyboard and assistive activation have no pointer click count.
+        // Mouse and touch presses are already handled by the long-press logic.
+        statHero.addEventListener('click', event => {
+            if (event.detail !== 0) return;
+            const button = event.target.closest('.stat-hero__btn');
+            if (button) adjustWeight(button.dataset.action === 'increment' ? 0.1 : -0.1);
+        });
+
         // Touch events for mobile
         statHero.addEventListener('touchstart', (e) => {
             const btn = e.target.closest('.stat-hero__btn');

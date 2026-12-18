@@ -1,12 +1,12 @@
 <div class="stat-hero__row">
-  <button class="stat-hero__btn" data-action="decrement" aria-label="Diminuisci peso">
+  <button class="stat-hero__btn" id="decrementWeight" data-action="decrement" aria-label="Diminuisci peso">
     <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
   </button>
-  <div class="stat-hero__value">
+  <div class="stat-hero__value" aria-live="polite" aria-atomic="true">
     <span class="stat-hero__weight" id="heroWeight">{{.CurrentWeight}}</span>
     <span class="stat-hero__unit">{{.Unit}}</span>
   </div>
-  <button class="stat-hero__btn" data-action="increment" aria-label="Aumenta peso">
+  <button class="stat-hero__btn" id="incrementWeight" data-action="increment" aria-label="Aumenta peso">
     <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
   </button>
 </div>
