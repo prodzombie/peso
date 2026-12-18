@@ -151,7 +151,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 html {
-  font-size: 16px;
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -368,7 +368,7 @@ details.account {
   position: absolute;
   right: 0;
   width: max-content;
-  min-width: 10rem;
+  min-width: min(10rem, 100vw - 2 * var(--space-5));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -436,15 +436,18 @@ details.account {
 }
 
 .stat-hero__row {
+  --button-size: 48px;
+  --button-gap: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--button-gap);
 }
 
 .stat-hero__value {
-  /* Leave room for both 48px controls and gaps, even with 500.0 kg. */
-  font-size: min(6rem, (100cqi - 112px) / 3.65);
+  /* Fit 500.0 kg in the space left between the two controls. */
+  --available: calc(100cqi - 2 * (var(--button-size) + var(--button-gap)));
+  font-size: min(6rem, var(--available) / 3.65);
   line-height: 1;
   display: flex;
   align-items: baseline;
@@ -452,8 +455,8 @@ details.account {
 }
 
 .stat-hero__btn {
-  width: 48px;
-  height: 48px;
+  width: var(--button-size);
+  height: var(--button-size);
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
   background: var(--color-border-subtle);
@@ -492,12 +495,8 @@ details.account {
 
 @container (min-width: 520px) {
   .stat-hero__row {
-    gap: var(--space-5);
-  }
-
-  .stat-hero__btn {
-    width: 56px;
-    height: 56px;
+    --button-size: 56px;
+    --button-gap: var(--space-5);
   }
 }
 
@@ -505,6 +504,7 @@ details.account {
    Chart Component
 ============================================================== */
 .chart__head {
+  container-type: inline-size;
   margin-bottom: var(--space-2);
 }
 
@@ -604,15 +604,20 @@ details.account {
 
 /* Period selector */
 .period-chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   font-variant-numeric: tabular-nums;
 }
 
+@container (width < max(264px, 16.5rem)) {
+  .period-chips {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .period-chip {
-  flex: 1 0 44px;
   min-height: 44px;
-  padding-inline: var(--space-1);
+  padding-block: 0.3em;
   border: none;
   background: transparent;
   color: var(--color-text-secondary);
@@ -650,8 +655,6 @@ details.account {
 
 .section-header__action {
   min-height: 44px;
-  padding-inline: var(--space-2);
-  margin-right: calc(-1 * var(--space-2));
   border: none;
   background: transparent;
   cursor: pointer;
@@ -918,6 +921,7 @@ details.goal {
 }
 
 .goal__stats strong {
+  white-space: nowrap;
   color: var(--color-text);
   font-weight: var(--weight-semibold);
 }
