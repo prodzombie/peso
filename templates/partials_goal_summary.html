@@ -1,46 +1,43 @@
-<div class="list">
-  {{if .Active}}
-    {{if .HasProgress}}
-    <div class="progress-section">
-      <div class="progress-bar">
-        <div class="progress-bar__fill {{if .IsOnTrack}}progress-bar__fill--on-track{{else}}progress-bar__fill--behind{{end}}" style="width: {{.ProgressPercent}}%"></div>
-      </div>
-      <div class="progress-meta">
-        <span class="progress-percent">{{.ProgressPercent}}%</span>
-        <span class="progress-status {{if .IsOnTrack}}progress-status--on-track{{else}}progress-status--behind{{end}}">
-          {{if .IsOnTrack}}In linea{{else}}In ritardo{{end}}
-        </span>
-      </div>
-    </div>
-    {{end}}
-    <div class="row"><div>Target</div><div>{{.TargetWeight}} {{.Unit}}</div></div>
-    <div class="row"><div>Scadenza</div><div>{{.TargetDate}}</div></div>
-    {{if .HasProgress}}
-      <div class="row"><div>Da perdere/guadagnare</div><div>{{.WeightToLose}} kg</div></div>
-      <div class="row"><div>Giorni rimanenti</div><div>{{.DaysRemaining}}</div></div>
-    {{end}}
-    <div class="actions" style="margin-top: var(--space-3);">
-      <button class="btn btn-secondary btn--block"
-              hx-get="/users/{{.UserID}}/goal-form"
-              hx-target="#panel"
-              hx-swap="innerHTML">Modifica Obiettivo</button>
-    </div>
-  {{else}}
-    <div class="row"><div class="caption">Nessun obiettivo attivo</div></div>
-    {{if .HasWeights}}
-      <div class="actions">
-        <button class="btn btn-primary btn--block"
-                hx-get="/users/{{.UserID}}/goal-form"
-                hx-target="#panel"
-                hx-swap="innerHTML">Imposta Obiettivo</button>
-      </div>
-    {{else}}
-      <div class="row">
-        <div class="caption hint-text">
-          Per impostare un obiettivo devi prima registrare almeno un peso
+{{if .Active}}
+  <summary>
+    <span class="goal__stats">
+      <span>Obiettivo <strong>{{.TargetWeight}} {{.Unit}}</strong></span>
+      {{if .Reached}}
+        <span class="goal__reached">Raggiunto!</span>
+      {{else if .HasProgress}}
+        <span>Mancano {{.Remaining}} {{.Unit}}</span>
+      {{end}}
+    </span>
+  </summary>
+  <div class="details-content">
+    {{if and .HasProgress (not .Reached)}}
+      <div class="progress-section">
+        <div class="progress-bar">
+          <div class="progress-bar__fill {{if .IsOnTrack}}progress-bar__fill--on-track{{else}}progress-bar__fill--behind{{end}}" style="width: {{.ProgressPercent}}%"></div>
+        </div>
+        <div class="progress-meta">
+          <span class="progress-percent">{{.ProgressPercent}}%</span>
+          <span class="progress-status {{if .IsOnTrack}}progress-status--on-track{{else}}progress-status--behind{{end}}">
+            {{if .IsOnTrack}}In linea{{else}}In ritardo{{end}}
+          </span>
         </div>
       </div>
     {{end}}
-  {{end}}
-</div>
-
+    <div class="list">
+      <div class="row"><div>Scadenza</div><div>{{.TargetDate}}</div></div>
+      {{if .HasProgress}}
+        <div class="row"><div>Giorni rimanenti</div><div>{{.DaysRemaining}}</div></div>
+      {{end}}
+    </div>
+    <button class="btn btn-secondary btn--block" hx-get="/users/{{.UserID}}/goal-form"
+            hx-swap="outerHTML">Modifica obiettivo</button>
+  </div>
+{{else if .HasWeights}}
+  <summary>Imposta un obiettivo</summary>
+  <div class="details-content" hx-get="/users/{{.UserID}}/goal-form" hx-trigger="intersect once">
+    Caricamento…
+  </div>
+{{else}}
+  <summary>Obiettivo</summary>
+  <div class="details-content caption">Registra la prima pesata per impostare un obiettivo.</div>
+{{end}}

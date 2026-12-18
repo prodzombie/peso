@@ -39,30 +39,11 @@
             </div>
         </section>
 
-        <!-- Stat Pills -->
-        <section class="page__section" style="margin-top: var(--space-4);">
-            <div class="stat-pills" id="stat-pills"
-                 hx-get="/users/{{.UserID}}/stat-pills"
-                 hx-trigger="load, weight-updated from:body, goal-updated from:body"
-                 hx-swap="innerHTML">
-                <div class="stat-pill"><div class="skeleton" style="height: 48px; width: 80px;"></div></div>
-            </div>
-        </section>
-
-        <!-- Goal Summary -->
-        <section class="page__section">
-            <details>
-                <summary>Obiettivo</summary>
-                <div class="details-content" id="goal-summary"
-                     hx-get="/users/{{.UserID}}/goal-summary"
-                     hx-trigger="load, weight-updated from:body, goal-updated from:body">
-                    <div class="text-muted">Caricamento...</div>
-                </div>
-            </details>
-        </section>
-
-        <!-- Goal panel -->
-        <section class="page__section"><div id="panel"></div></section>
+        <details class="goal" id="goal-summary"
+                 hx-get="/users/{{.UserID}}/goal-summary"
+                 hx-trigger="load, weight-updated from:body, goal-updated from:body">
+            <summary>Obiettivo</summary>
+        </details>
 
         <!-- Weight Chart -->
         <section class="page__section">
@@ -70,9 +51,6 @@
                 <div class="chart__head">
                     <div>
                         <span>Andamento</span>
-                        <span id="goal-badge"
-                              hx-get="/users/{{.UserID}}/goal-badge"
-                              hx-trigger="load, weight-updated from:body, goal-updated from:body"></span>
                     </div>
                     <div class="period-chips" id="periodChips">
                         <button class="period-chip" data-period="week">1S</button>

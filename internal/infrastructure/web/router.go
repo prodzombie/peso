@@ -89,9 +89,7 @@ func NewRouter(
 	owner("GET /users/{userID}/weight-form", handlers.WeightFormHandler)
 	owner("GET /users/{userID}/goal-form", handlers.GoalFormHandler)
 	owner("GET /users/{userID}/goal-summary", handlers.GoalSummaryHandler)
-	owner("GET /users/{userID}/goal-badge", handlers.GoalBadgeHandler)
 	owner("GET /users/{userID}/stat-hero", handlers.StatHeroHandler)
-	owner("GET /users/{userID}/stat-pills", handlers.StatPillsHandler)
 
 	owner("POST /api/weights", handlers.AddWeightHandler)
 	owner("DELETE /api/weights/{userID}/{weightID}", handlers.DeleteWeightHandler)

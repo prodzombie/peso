@@ -538,7 +538,8 @@ func (h *Handlers) GoalSummaryHandler(w http.ResponseWriter, r *http.Request) {
 		Unit            string
 		TargetDate      string
 		HasProgress     bool
-		WeightToLose    string
+		Remaining       string
+		Reached         bool
 		DaysRemaining   int
 		HasWeights      bool
 		ProgressPercent int
@@ -553,15 +554,11 @@ func (h *Handlers) GoalSummaryHandler(w http.ResponseWriter, r *http.Request) {
 		out.TargetDate = g.TargetDate().String()
 		if p, err := h.goalTracker.CalculateProgress(userID); err == nil {
 			out.HasProgress = true
-			out.WeightToLose = fmt.Sprintf("%.1f", p.WeightToLose.Float64())
+			out.Remaining = p.WeightToLose.String()
+			// Compare at the same precision as the displayed distance.
+			out.Reached = math.Round(p.WeightToLose.Float64()*10) <= 1
 			out.DaysRemaining = p.DaysRemaining
-			out.ProgressPercent = int(p.ProgressPercent)
-			if out.ProgressPercent > 100 {
-				out.ProgressPercent = 100
-			}
-			if out.ProgressPercent < 0 {
-				out.ProgressPercent = 0
-			}
+			out.ProgressPercent = min(100, max(0, int(p.ProgressPercent)))
 			out.IsOnTrack = p.IsOnTrack
 		}
 	}
@@ -569,32 +566,6 @@ func (h *Handlers) GoalSummaryHandler(w http.ResponseWriter, r *http.Request) {
 	if err := h.templates.ExecuteTemplate(w, "partials_goal_summary.html", out); err != nil {
 		writeError(h.logger, w, r, http.StatusInternalServerError, "Template error", err)
 		return
-	}
-}
-
-// GoalBadgeHandler returns just the small badge for the chart header
-func (h *Handlers) GoalBadgeHandler(w http.ResponseWriter, r *http.Request) {
-	userIDStr := r.PathValue("userID")
-	userID, err := user.NewUserID(userIDStr)
-	if err != nil {
-		writeError(h.logger, w, r, http.StatusBadRequest, "Invalid user ID", err)
-		return
-	}
-
-	type vm struct {
-		Active        bool
-		HasProgress   bool
-		WeightToLose  string
-		DaysRemaining int
-	}
-	out := vm{}
-	if g, _ := h.goalTracker.GetActiveGoal(userID); g != nil {
-		out.Active = true
-		if p, err := h.goalTracker.CalculateProgress(userID); err == nil {
-			out.HasProgress = true
-			out.WeightToLose = fmt.Sprintf("%.1f", p.WeightToLose.Float64())
-			out.DaysRemaining = p.DaysRemaining
-		}
 	}
 }
 
@@ -662,59 +633,6 @@ func (h *Handlers) StatHeroHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.templates.ExecuteTemplate(w, "partials_stat_hero.html", out); err != nil {
-		writeError(h.logger, w, r, http.StatusInternalServerError, "Template error", err)
-		return
-	}
-}
-
-// StatPillsHandler returns the stat pills with goal info
-func (h *Handlers) StatPillsHandler(w http.ResponseWriter, r *http.Request) {
-	userIDStr := r.PathValue("userID")
-	userID, err := user.NewUserID(userIDStr)
-	if err != nil {
-		writeError(h.logger, w, r, http.StatusBadRequest, "Invalid user ID", err)
-		return
-	}
-
-	type vm struct {
-		GoalWeight   string
-		GoalUnit     string
-		HasGoal      bool
-		Remaining    string
-		HasRemaining bool
-		GoalReached  bool
-	}
-
-	out := vm{}
-
-	// Get latest weight for calculations
-	latest, _ := h.weightTracker.GetLatestWeight(userID)
-
-	// Get goal info
-	if g, _ := h.goalTracker.GetActiveGoal(userID); g != nil {
-		out.HasGoal = true
-		out.GoalWeight = fmt.Sprintf("%.1f", g.TargetWeight().Float64())
-		out.GoalUnit = g.Unit().String()
-
-		// Calculate remaining to goal
-		if latest != nil {
-			remaining := latest.Value().Float64() - g.TargetWeight().Float64()
-			// Goal reached if within 0.1 kg of target
-			if remaining <= 0.1 && remaining >= -0.1 {
-				out.GoalReached = true
-			} else {
-				out.HasRemaining = true
-				// Show absolute value
-				if remaining > 0 {
-					out.Remaining = fmt.Sprintf("%.1f", remaining)
-				} else {
-					out.Remaining = fmt.Sprintf("%.1f", -remaining)
-				}
-			}
-		}
-	}
-
-	if err := h.templates.ExecuteTemplate(w, "partials_stat_pills.html", out); err != nil {
 		writeError(h.logger, w, r, http.StatusInternalServerError, "Template error", err)
 		return
 	}
