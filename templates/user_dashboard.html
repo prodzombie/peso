@@ -16,7 +16,7 @@
     <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
+<body class="dashboard-page">
     <header class="topbar">
         <div class="container topbar__inner">
             <a class="brand" href="/">Peso</a>
@@ -28,52 +28,48 @@
         </div>
     </header>
 
-    <main class="container page">
-        <!-- Hero Stat -->
-        <section class="page__section">
+    <main class="container page dashboard">
+        <section class="dashboard__summary" aria-label="Peso attuale e obiettivo">
             <div class="stat-hero" id="stat-hero"
                  hx-get="/users/{{.UserID}}/stat-hero"
                  hx-trigger="load, weight-updated from:body"
                  hx-swap="innerHTML">
                 <div class="skeleton" style="height: 80px; width: 200px; margin: 0 auto;"></div>
             </div>
+
+            <details class="goal" id="goal-summary"
+                     hx-get="/users/{{.UserID}}/goal-summary"
+                     hx-trigger="load, weight-updated from:body, goal-updated from:body">
+                <summary>Obiettivo</summary>
+            </details>
         </section>
 
-        <details class="goal" id="goal-summary"
-                 hx-get="/users/{{.UserID}}/goal-summary"
-                 hx-trigger="load, weight-updated from:body, goal-updated from:body">
-            <summary>Obiettivo</summary>
-        </details>
-
-        <!-- Weight Chart -->
-        <section class="page__section">
-            <div class="chart">
-                <div class="chart__head">
-                    <div>
-                        <span>Andamento</span>
-                    </div>
-                    <div class="period-chips" id="periodChips">
-                        <button class="period-chip" data-period="week">1S</button>
-                        <button class="period-chip" data-period="month">1M</button>
-                        <button class="period-chip period-chip--active" data-period="3months">3M</button>
-                        <button class="period-chip" data-period="6months">6M</button>
-                        <button class="period-chip" data-period="year">1A</button>
-                        <button class="period-chip" data-period="all">Tutto</button>
-                    </div>
+        <section class="chart">
+            <div class="chart__head">
+                <div>
+                    <span>Andamento</span>
                 </div>
-                <div class="chart__body">
-                    <canvas id="weightChart"></canvas>
-                    <div class="empty-state" id="chartStatus" role="status" hidden></div>
+                <div class="period-chips" id="periodChips">
+                    <button class="period-chip" data-period="week">1S</button>
+                    <button class="period-chip" data-period="month">1M</button>
+                    <button class="period-chip period-chip--active" data-period="3months">3M</button>
+                    <button class="period-chip" data-period="6months">6M</button>
+                    <button class="period-chip" data-period="year">1A</button>
+                    <button class="period-chip" data-period="all">Tutto</button>
                 </div>
-                <div class="markers">
-                    <button class="btn btn-sm" type="button" id="addMarker" aria-haspopup="dialog">+ Marker</button>
-                    <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
-                </div>
+            </div>
+            <div class="chart__body">
+                <canvas id="weightChart"></canvas>
+                <div class="empty-state" id="chartStatus" role="status" hidden></div>
+            </div>
+            <div class="markers">
+                <button class="btn btn-sm" type="button" id="addMarker" aria-haspopup="dialog">+ Marker</button>
+                <div class="markers__list" id="markerList" aria-label="Marker" role="group"></div>
             </div>
         </section>
 
         <!-- Recent Weights -->
-        <section class="page__section">
+        <section class="dashboard__history">
             <div class="section-header">
                 <span class="section-header__title">Storico</span>
             </div>
