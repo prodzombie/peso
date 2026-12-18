@@ -170,13 +170,11 @@
         // ============================================================
         let chart;
         let currentPeriod = '3months';
-        let currentWeight = null;
         let saveTimeout = null;
         let isSaving = false;
         const userId = '{{.UserID}}';
         const ctx = document.getElementById('weightChart').getContext('2d');
         const targetWeight = {{.TargetWeight}};
-
 
         // ============================================================
         // Toast Notifications
@@ -228,12 +226,8 @@
             const weightEl = document.getElementById('heroWeight');
             if (!weightEl) return;
 
-            if (currentWeight === null) {
-                currentWeight = parseFloat(weightEl.textContent) || 70.0;
-            }
-
-            currentWeight = Math.round((currentWeight + delta) * 10) / 10;
-            currentWeight = Math.max(10, Math.min(500, currentWeight));
+            const adjusted = Math.round((Number(weightEl.textContent) + delta) * 10) / 10;
+            const currentWeight = Math.max(10, Math.min(500, adjusted));
             weightEl.textContent = currentWeight.toFixed(1);
 
             if (saveTimeout) clearTimeout(saveTimeout);
