@@ -1,10 +1,36 @@
 package app
 
 import (
+	"html"
 	"net/url"
 	"strings"
 	"testing"
 )
+
+func TestDashboardWeightChange(t *testing.T) {
+	api := newTestAPI(t)
+	for _, step := range []struct{ weight, change string }{
+		{"78.4", ""},
+		{"78.5", "+0.1 kg"},
+		{"78.2", "-0.3 kg"},
+		{"78.2", "0.0 kg"},
+	} {
+		api.submit(t, "giada", "/api/weights", url.Values{"user_id": {"giada"}, "weight": {step.weight}}, 200)
+		got := html.UnescapeString(api.request(t, "giada", "GET", "/users/giada/stat-hero", "", 200))
+		if !strings.Contains(got, "Oggi") {
+			t.Error("missing the date of the current measurement")
+		}
+		if step.change == "" {
+			if strings.Contains(got, "pesata precedente") {
+				t.Error("first weight has no comparison")
+			}
+			continue
+		}
+		if !strings.Contains(got, step.change+" rispetto alla pesata precedente") {
+			t.Errorf("missing comparison for %s kg, want %s", step.weight, step.change)
+		}
+	}
+}
 
 func TestDashboardGoalSummary(t *testing.T) {
 	api := newTestAPI(t)

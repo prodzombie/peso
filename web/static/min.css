@@ -398,42 +398,14 @@ a:hover { opacity: 0.7; }
   margin-top: var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.stat-hero__date {
-  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-hero__trend {
-  font-weight: var(--weight-semibold);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  letter-spacing: 0.02em;
-}
-
-.stat-hero__trend--down {
-  color: var(--color-success);
-  background: var(--color-success-bg);
-}
-
-.stat-hero__trend--up {
-  color: var(--color-error);
-  background: var(--color-error-bg);
-}
-
-.stat-hero__trend--neutral {
-  color: var(--color-text-secondary);
-  background: var(--ink-05);
-}
-
-.stat-hero__empty .stat-hero__weight {
-  color: var(--color-text-tertiary);
+  display: block;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-wrap: balance;
 }
 
 .stat-hero__row {
@@ -1639,10 +1611,6 @@ html:has(.marker-editor[open]) {
 
   .stat-hero__btn:active {
     background: var(--ink-60);
-  }
-
-  .stat-hero__trend--neutral {
-    background: var(--ink-70);
   }
 
   .period-chips {

@@ -569,6 +569,17 @@ func (h *Handlers) GoalSummaryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func weightDate(measuredAt, now time.Time) string {
+	switch measuredAt.Format(time.DateOnly) {
+	case now.Format(time.DateOnly):
+		return "Oggi"
+	case now.AddDate(0, 0, -1).Format(time.DateOnly):
+		return "Ieri"
+	default:
+		return measuredAt.Format("02/01/2006")
+	}
+}
+
 // StatHeroHandler returns the hero stat card with current weight and trend
 func (h *Handlers) StatHeroHandler(w http.ResponseWriter, r *http.Request) {
 	userIDStr := r.PathValue("userID")
@@ -585,10 +596,9 @@ func (h *Handlers) StatHeroHandler(w http.ResponseWriter, r *http.Request) {
 		LastDate      string
 		LastTime      string
 		TrendValue    string
-		TrendClass    string
 	}
 
-	out := vm{}
+	out := vm{CurrentWeight: "70.0", Unit: "kg"}
 
 	recent, _ := h.weightTracker.GetRecentWeights(userID, 2)
 	if len(recent) >= 1 {
@@ -596,38 +606,16 @@ func (h *Handlers) StatHeroHandler(w http.ResponseWriter, r *http.Request) {
 		out.HasData = true
 		out.CurrentWeight = fmt.Sprintf("%.1f", latest.Value().Float64())
 		out.Unit = latest.Unit().String()
-		out.LastDate = latest.MeasuredAt().Format("02/01")
+		out.LastDate = weightDate(latest.MeasuredAt(), time.Now())
 		out.LastTime = latest.MeasuredAt().Format("15:04")
 
 		if len(recent) >= 2 {
-			current := latest.Value().Float64()
-			previous := recent[1].Value().Float64()
-			diff := current - previous
-
-			if diff < -0.1 || diff > 0.1 {
-				if diff > 0 {
-					out.TrendValue = fmt.Sprintf("+%.1f", diff)
-				} else {
-					out.TrendValue = fmt.Sprintf("%.1f", diff)
-				}
-
-				// Green if closer to goal, red if further away
-				goal, _ := h.goalTracker.GetActiveGoal(userID)
-				if goal != nil {
-					target := goal.TargetWeight().Float64()
-					prevDistance := math.Abs(previous - target)
-					currDistance := math.Abs(current - target)
-					if currDistance < prevDistance {
-						out.TrendClass = "stat-hero__trend--down" // green
-					} else {
-						out.TrendClass = "stat-hero__trend--up" // red
-					}
-				} else {
-					out.TrendClass = "stat-hero__trend--neutral"
-				}
-			} else {
+			diff := latest.Value().Subtract(recent[1].Value()).Float64()
+			change := math.Round(diff*10) / 10
+			if change == 0 {
 				out.TrendValue = "0.0"
-				out.TrendClass = "stat-hero__trend--neutral"
+			} else {
+				out.TrendValue = fmt.Sprintf("%+.1f", change)
 			}
 		}
 	}
