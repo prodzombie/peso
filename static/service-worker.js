@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peso-v2';
+const CACHE_NAME = 'peso-v3';
 const STATIC_ASSETS = [
   '/',
   '/static/min.css',
@@ -22,7 +22,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          .filter((name) => name.startsWith('peso-v') && name !== CACHE_NAME)
           .map((name) => caches.delete(name))
       );
     })
