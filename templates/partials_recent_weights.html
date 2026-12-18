@@ -3,14 +3,16 @@
   {{ range .Rows }}
   <div class="swipe-row">
     <div class="swipe-row__content row">
-      <div>
+      <time datetime="{{ .Timestamp }}">
         <span class="row__date">{{ .Date }}</span>
         <span class="row__time">{{ .Time }}</span>
-      </div>
-      <div>{{ if .Notes }}<span class="caption">{{ .Notes }}</span> · {{ end }}{{ .Value }} {{ .Unit }}</div>
+      </time>
+      <strong class="row__weight">{{ .Value }} {{ .Unit }}</strong>
+      {{ if .Notes }}<span class="caption">{{ .Notes }}</span>{{ end }}
     </div>
     <div class="swipe-row__actions">
       <button class="swipe-row__action swipe-row__action--delete"
+              aria-label="Elimina pesata {{ .Date }} alle {{ .Time }}"
               hx-delete="/api/weights/{{ .UserID }}/{{ .ID }}"
               hx-confirm="Eliminare questo peso?"
               hx-swap="none">

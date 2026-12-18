@@ -442,24 +442,27 @@ func (h *Handlers) RecentWeightsHandler(w http.ResponseWriter, r *http.Request) 
 
 	// Build view models
 	type Row struct {
-		ID     string
-		UserID string
-		Date   string
-		Time   string
-		Value  string
-		Unit   string
-		Notes  string
+		ID        string
+		UserID    string
+		Timestamp string
+		Date      string
+		Time      string
+		Value     string
+		Unit      string
+		Notes     string
 	}
 	var rows []Row
+	now := time.Now()
 	for _, wgt := range weights {
 		rows = append(rows, Row{
-			ID:     wgt.ID().String(),
-			UserID: userIDStr,
-			Date:   wgt.MeasuredAt().Format("02/01/2006"),
-			Time:   wgt.MeasuredAt().Format("15:04"),
-			Value:  fmt.Sprintf("%.1f", wgt.Value().Float64()),
-			Unit:   wgt.Unit().String(),
-			Notes:  wgt.Notes(),
+			ID:        wgt.ID().String(),
+			UserID:    userIDStr,
+			Timestamp: wgt.MeasuredAt().Format(time.RFC3339),
+			Date:      weightDate(wgt.MeasuredAt(), now),
+			Time:      wgt.MeasuredAt().Format("15:04"),
+			Value:     fmt.Sprintf("%.1f", wgt.Value().Float64()),
+			Unit:      wgt.Unit().String(),
+			Notes:     wgt.Notes(),
 		})
 	}
 

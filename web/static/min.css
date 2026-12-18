@@ -668,14 +668,43 @@ details.account {
   font-variant-numeric: tabular-nums;
 }
 
+.dashboard__history .list {
+  border-top: 1px solid var(--color-border);
+}
+
+.list .swipe-row__content {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+  padding-block: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.swipe-row__content time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  flex: 1;
+  font-size: var(--text-sm);
+}
+
 .row__date {
-  display: inline;
+  min-width: 10ch;
+  font-weight: var(--weight-medium);
 }
 
 .row__time {
-  color: var(--color-text-tertiary);
-  margin-left: var(--space-2);
-  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.row__weight {
+  font-weight: var(--weight-semibold);
+  margin-left: auto;
+}
+
+.swipe-row__content .caption {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 .list .row > div:last-child {

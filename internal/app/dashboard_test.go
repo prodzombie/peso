@@ -5,7 +5,28 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestDashboardRecentWeights(t *testing.T) {
+	api := newTestAPI(t)
+	now := time.Now()
+	for i, id := range []string{"today", "yesterday", "older"} {
+		measured := now.AddDate(0, 0, -i)
+		_, err := api.db.Exec(`INSERT INTO weights(id,user_id,value,unit,measured_at,notes)
+			VALUES (?, 'giada', 78.4, 'kg', ?, 'Prima di colazione')`, id, measured)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := api.request(t, "giada", "GET", "/users/giada/recent-weights", "", 200)
+	for _, want := range []string{"Oggi", "Ieri", now.AddDate(0, 0, -2).Format("02/01/2006"),
+		now.Format("15:04"), "78.4 kg", "Prima di colazione", "/api/weights/giada/today"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in recent weights", want)
+		}
+	}
+}
 
 func TestDashboardWeightChange(t *testing.T) {
 	api := newTestAPI(t)
