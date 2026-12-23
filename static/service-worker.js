@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peso-v3';
+const CACHE_NAME = 'peso-v4';
 const STATIC_ASSETS = [
   '/',
   '/static/min.css',

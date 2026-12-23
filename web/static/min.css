@@ -551,6 +551,40 @@ details.account {
 }
 
 /* Chart markers */
+.chart__markers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  row-gap: 3px;
+}
+
+.marker-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 4px;
+  border: 1px solid var(--color-text-secondary);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.chart__markers .marker-number {
+  grid-column: 1;
+}
+
+.marker-number.is-selected,
+.marker-chip:focus-visible .marker-number,
+.marker-chip:active .marker-number {
+  color: var(--color-bg);
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
 .markers__list:empty {
   display: none;
 }
@@ -572,9 +606,10 @@ details.account {
   flex: none;
   max-width: 100%;
   min-height: 44px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -591,13 +626,24 @@ details.account {
   outline-offset: -2px;
 }
 
-.marker-chip span {
+.marker-chip .marker-number {
+  grid-column: 1;
+  margin-right: var(--space-2);
+}
+
+.marker-chip:has(small) .marker-number {
+  grid-row: span 2;
+}
+
+.marker-chip__text {
+  grid-column: 2;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .marker-chip small {
+  grid-column: 2;
   color: var(--color-text-secondary);
   font-size: var(--text-xs);
 }

@@ -17,6 +17,14 @@ function markerPeriodStart(period) {
 }
 
 const markerList = document.getElementById('markerList');
+const markerNumbers = document.getElementById('markerNumbers');
+
+function markerBadge(text) {
+    const badge = document.createElement('span');
+    badge.className = 'marker-number';
+    badge.textContent = text;
+    return badge;
+}
 
 function renderMarkers(markers, period) {
     if (!Array.isArray(markers)) {
@@ -26,12 +34,12 @@ function renderMarkers(markers, period) {
 
     const today = localDate();
     const start = markerPeriodStart(period);
-    const dates = new Set();
+    const numbers = new Map();
     markerList.replaceChildren();
+    markers.sort((a, b) => a.date.localeCompare(b.date));
     for (const marker of markers) {
         if (marker.date < start) continue;
         const planned = marker.date > today;
-        if (!planned || period === 'all') dates.add(marker.date);
 
         const label = document.createElement('button');
         label.type = 'button';
@@ -39,6 +47,10 @@ function renderMarkers(markers, period) {
         label.dataset.id = marker.id;
         label.setAttribute('aria-haspopup', 'dialog');
         label.addEventListener('click', () => openMarker(marker));
+        if (!planned || period === 'all') {
+            if (!numbers.has(marker.date)) numbers.set(marker.date, numbers.size + 1);
+            label.append(markerBadge(numbers.get(marker.date)));
+        }
         if (planned) {
             const hint = document.createElement('small');
             hint.textContent = 'In programma';
@@ -49,11 +61,12 @@ function renderMarkers(markers, period) {
             year: marker.date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric'
         });
         const text = document.createElement('span');
+        text.className = 'marker-chip__text';
         text.textContent = `${date} · ${marker.name}`;
         label.append(text);
         markerList.append(label);
     }
-    return [...dates];
+    return Array.from(numbers, ([date, number]) => ({ day: dayNumber(date), number }));
 }
 
 const markerEditor = document.getElementById('markerEditor');
@@ -85,13 +98,13 @@ function openMarker(marker = null) {
     markerError.textContent = '';
     markerEditor.showModal();
     fitMarkerEditor();
-    chart?.draw();
+    chart?.update('none');
 }
 
 document.getElementById('addMarker').addEventListener('click', () => openMarker());
 markerEditor.addEventListener('close', () => {
     if (!markerEditor.open) editingMarker = null;
-    chart?.draw();
+    chart?.update('none');
 });
 
 markerForm.querySelector('.marker-editor__close').addEventListener('click', () => markerEditor.close());
@@ -148,13 +161,57 @@ async function changeMarker(method, values) {
     }
 }
 
+function markerGroups(lines, scale, width) {
+    const groups = [];
+    for (const {day, number} of lines) {
+        const x = scale.getPixelForValue(day);
+        let first = number;
+        let start = x;
+        while (true) {
+            const text = first === number ? String(number) : `${first}–${number}`;
+            const badgeWidth = Math.max(20, 10 + text.length * 8);
+            const left = Math.max(0, Math.min(width - badgeWidth, (start + x - badgeWidth) / 2));
+            const row = [2, 1].find(row => {
+                const previous = groups.findLast(group => group.row === row);
+                return !previous || previous.left + previous.width + 4 <= left;
+            });
+            if (row) {
+                groups.push({ first, last: number, start, text, width: badgeWidth, left, row });
+                break;
+            }
+            const [earliest] = groups.splice(-2);
+            first = earliest.first;
+            start = earliest.start;
+        }
+    }
+    return groups;
+}
+
+function selectedMarkerDay() {
+    return markerEditor.open && editingMarker && dayNumber(editingMarker.date);
+}
+
 const markerLines = {
     id: 'markerLines',
-    beforeDatasetsDraw({ctx, chartArea, scales}, args, {days, color, highlight}) {
-        const selected = markerEditor.open && editingMarker && dayNumber(editingMarker.date);
+    afterLayout({scales, width}, args, {lines}) {
+        const groups = markerGroups(lines, scales.x, width);
+        const selectedDay = selectedMarkerDay();
+        const selected = lines.find(line => line.day === selectedDay)?.number;
+        markerNumbers.replaceChildren();
+        for (const group of groups) {
+            const badge = markerBadge(group.text);
+            badge.style.gridRow = group.row;
+            badge.style.marginLeft = `${group.left}px`;
+            badge.style.width = `${group.width}px`;
+            badge.classList.toggle('is-selected', selected >= group.first && selected <= group.last);
+            markerNumbers.append(badge);
+        }
+    },
+    beforeDatasetsDraw({ctx, chartArea, scales}, args, {lines, color, highlight}) {
+        const selected = selectedMarkerDay();
         ctx.save();
         ctx.setLineDash([4, 4]);
-        for (const day of days) {
+        for (const {day} of lines) {
             ctx.strokeStyle = day === selected ? highlight : color;
             ctx.lineWidth = day === selected ? 2.5 : 1;
             const x = scales.x.getPixelForValue(day);

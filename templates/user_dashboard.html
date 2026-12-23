@@ -62,6 +62,7 @@
                 </div>
             </div>
             <div class="chart__body">
+                <div class="chart__markers" id="markerNumbers" aria-hidden="true"></div>
                 <div class="chart__plot">
                     <canvas id="weightChart" role="img" aria-label="Andamento del peso in kg"></canvas>
                 </div>
@@ -489,6 +490,7 @@
         function showChartStatus(message) {
             chart?.destroy();
             chart = null;
+            markerNumbers.replaceChildren();
             ctx.canvas.hidden = true;
             chartGoal.hidden = true;
             chartStatus.textContent = message;
@@ -505,10 +507,10 @@
                 ]);
                 if (request !== chartRequest) return;
 
-                const dates = renderMarkers(markers, currentPeriod);
+                const lines = renderMarkers(markers, currentPeriod);
                 // Weight history returns null when there are no measurements.
                 if (data !== null && !Array.isArray(data)) return showChartStatus('Errore caricamento');
-                if (!data?.length && !dates.length) return showChartStatus('Nessuna pesata');
+                if (!data?.length && !lines.length) return showChartStatus('Nessuna pesata');
                 ctx.canvas.hidden = false;
                 chartStatus.hidden = true;
 
@@ -516,8 +518,7 @@
                     x: dayNumber(w.date.split('/').reverse().join('-')), y: w.value, t: w.time
                 }));
                 const averaged = aggregateDailyAverage(rawPoints);
-                const days = dates.map(dayNumber);
-                const chartDays = [...days, ...averaged.map(p => p.x)];
+                const chartDays = [...lines.map(line => line.day), ...averaged.map(p => p.x)];
                 let xMin = Math.min(...chartDays);
                 let xMax = Math.max(...chartDays);
                 if (xMin === xMax) {
@@ -583,7 +584,7 @@
                         maintainAspectRatio: false,
                         interaction: { mode: 'nearest', intersect: false },
                         plugins: {
-                            markerLines: { days, color: colors.marker, highlight: colors.line },
+                            markerLines: { lines, color: colors.marker, highlight: colors.line },
                             legend: { display: false },
                             tooltip: {
                                 backgroundColor: colors.tooltip,
